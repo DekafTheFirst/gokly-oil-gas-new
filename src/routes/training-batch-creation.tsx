@@ -54,6 +54,7 @@ import {
   createTrainingBatch,
   fetchTrainingBatch,
   fetchTrainingBatchOptions,
+  fetchTrainingBatches,
   updateTrainingBatch,
   type TrainingBatchAllocationOption,
   type TrainingBatchCourseOption,
@@ -454,7 +455,11 @@ export default function TrainingBatchCreation() {
     setValue("course_id", course.id, { shouldValidate: true });
     setValue("delivery_mode", course.delivery_mode);
     setValue("name", `Q1 ${course.title.split(" (")[0]} Training Batch A`, { shouldValidate: true });
-    setValue("batch_code", `BTCH-${new Date().getFullYear()}-${course.code || course.id}-001`);
+    // Provisional code now; the collision-free sequence resolves in the
+    // background below so it can't block modules/options from loading.
+    const provisionalCode = `BTCH-${new Date().getFullYear()}-${course.code || course.id}-001`;
+    setValue("batch_code", provisionalCode);
+    const nextCodePromise = nextBatchCode(course);
     setValue("location", courseLocation);
     setValue("online_url", courseOnlineUrl);
     sessions.replace(course.modules.map((module) => moduleToSession(
@@ -472,10 +477,17 @@ export default function TrainingBatchCreation() {
     setCourseDataLoading(true);
     clearErrors();
     try {
-      const response = await fetchTrainingBatchOptions(course.id);
+      const [response, nextCode] = await Promise.all([
+        fetchTrainingBatchOptions(course.id),
+        nextCodePromise,
+      ]);
       if (requestId === allocationOptionsRequest.current) {
         setAllocationOptions(response.allocation_options);
         setWaitlistCount(response.waitlist_count ?? 0);
+        // Only refine the code if the user hasn't edited it meanwhile.
+        if (getValues("batch_code") === provisionalCode) {
+          setValue("batch_code", nextCode, { shouldValidate: true });
+        }
       }
     } catch (error) {
       if (requestId !== allocationOptionsRequest.current) return;
@@ -518,10 +530,31 @@ export default function TrainingBatchCreation() {
     }
   };
 
-  const regenerateCode = () => {
-    const year = new Date().getFullYear();
-    const code = selectedCourse?.code || String(selectedCourse?.id ?? "BATCH");
-    setValue("batch_code", `BTCH-${year}-${code}-${Math.floor(100 + Math.random() * 900)}`, { shouldValidate: true });
+  // Next free `BTCH-{year}-{course.code}-{seq}` for the course — the suffix is
+  // sequential per course/year rather than a fixed "-001", so a second batch
+  // for the same course doesn't collide.
+  const nextBatchCode = async (course: { id: number; code?: string | null }) => {
+    const stem = `BTCH-${new Date().getFullYear()}-${course.code || course.id}-`;
+    try {
+      const response = await fetchTrainingBatches(1, 100, "", "", String(course.id));
+      const taken = new Set(response.batches.map((batch) => batch.batch_code));
+      const maxSeq = response.batches.reduce((max, batch) => {
+        const code = batch.batch_code || "";
+        if (!code.startsWith(stem)) return max;
+        const n = Number(code.slice(stem.length));
+        return Number.isInteger(n) && n > max ? n : max;
+      }, 0);
+      let seq = maxSeq + 1;
+      while (taken.has(`${stem}${String(seq).padStart(3, "0")}`) && seq < 99999) seq += 1;
+      return `${stem}${String(seq).padStart(3, "0")}`;
+    } catch {
+      return `${stem}${Math.floor(100 + Math.random() * 900)}`;
+    }
+  };
+
+  const regenerateCode = async () => {
+    if (!selectedCourse) return;
+    setValue("batch_code", await nextBatchCode(selectedCourse), { shouldValidate: true });
   };
 
   const attachServerErrors = (error: ApiError) => {

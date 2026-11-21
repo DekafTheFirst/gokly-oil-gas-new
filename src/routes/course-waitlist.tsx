@@ -139,6 +139,20 @@ export default function CourseWaitlist() {
 
   const isSignedIn = Boolean(user);
 
+  // Fields pre-filled from the profile are locked; only empty ones stay editable.
+  // Name locks only on a real name — the email-prefix fallback in displayName
+  // shouldn't freeze the field.
+  const hasRealName = Boolean(
+    user &&
+      ([user.first_name, user.last_name].filter(Boolean).join(" ").trim() || user.name),
+  );
+  const profileEmail = user?.email || "";
+  const profilePhone = (user as { phone?: string } | null)?.phone || "";
+  const nameLocked = hasRealName;
+  const emailLocked = Boolean(profileEmail);
+  const phoneLocked = Boolean(profilePhone);
+  const lockedInputClass = "disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground";
+
   useEffect(() => {
     let active = true;
     const id = Number(courseId);
@@ -391,7 +405,8 @@ export default function CourseWaitlist() {
                         maxLength={120}
                         value={fullName}
                         onChange={(event) => setFullName(event.target.value)}
-                        className={inputClass}
+                        disabled={nameLocked}
+                        className={`${inputClass} ${lockedInputClass}`}
                         placeholder="e.g. Chidubem Okafor"
                       />
                     </span>
@@ -406,7 +421,8 @@ export default function CourseWaitlist() {
                         maxLength={200}
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        className={inputClass}
+                        disabled={emailLocked}
+                        className={`${inputClass} ${lockedInputClass}`}
                         placeholder="you@company.com"
                       />
                     </span>
@@ -420,7 +436,8 @@ export default function CourseWaitlist() {
                         maxLength={40}
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
-                        className={inputClass}
+                        disabled={phoneLocked}
+                        className={`${inputClass} ${lockedInputClass}`}
                         placeholder="+234 ..."
                       />
                     </span>

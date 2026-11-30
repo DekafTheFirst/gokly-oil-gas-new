@@ -276,6 +276,7 @@ export interface EngagementInvoiceItem {
 export interface EngagementInvoice {
   reference: string;
   status: string;
+  engagement_id?: string;
   engagement_name: string;
   engagement_reference: string;
   organization_name: string | null;

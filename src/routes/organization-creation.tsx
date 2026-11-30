@@ -36,6 +36,22 @@ const INDUSTRIES = [
   "Renewable Energy",
 ];
 
+const JOB_TITLES = [
+  "Managing Director",
+  "General Manager",
+  "Operations Manager",
+  "Operations Director",
+  "Training & Development Manager",
+  "Talent Development & Competency Lead",
+  "HSE Manager",
+  "Procurement Manager",
+  "HR Manager",
+  "Finance Manager",
+  "Contract Manager",
+  "Liaison Officer",
+  "OTHER",
+];
+
 type FormData = {
   name: string;
   cac_rc_number?: string;
@@ -106,6 +122,7 @@ export default function OrganizationCreation() {
     logo_url: "",
     logo_file: null,
   });
+  const [jobTitleCustom, setJobTitleCustom] = useState(false);
 
   // Load organization data if in edit mode
   useEffect(() => {
@@ -118,6 +135,9 @@ export default function OrganizationCreation() {
 
           setIsEditMode(true);
           setEditingOrganizationId(organizationId);
+          setJobTitleCustom(
+            Boolean(org.primary_contact_title) && !JOB_TITLES.includes(org.primary_contact_title as string),
+          );
 
           setFormData({
             name: org.name || "",
@@ -671,12 +691,36 @@ export default function OrganizationCreation() {
                 {/* Job Title */}
                 <div className="flex flex-col gap-2">
                   <Label className="text-sm font-medium text-slate-700">Job Title</Label>
-                  <Input
-                    placeholder="e.g. Talent Development & Competency Lead"
-                    value={formData.primary_contact_title}
-                    onChange={(e) => updateFormData("primary_contact_title", e.target.value)}
-                    className="h-11"
-                  />
+                  <Select
+                    value={jobTitleCustom ? "OTHER" : formData.primary_contact_title || ""}
+                    onValueChange={(value) => {
+                      if (value === "OTHER") {
+                        setJobTitleCustom(true);
+                      } else {
+                        setJobTitleCustom(false);
+                        updateFormData("primary_contact_title", value);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Select job title" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {JOB_TITLES.map((title) => (
+                        <SelectItem key={title} value={title}>
+                          {title === "OTHER" ? "Other — specify" : title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {jobTitleCustom && (
+                    <Input
+                      placeholder="Enter job title"
+                      value={formData.primary_contact_title}
+                      onChange={(e) => updateFormData("primary_contact_title", e.target.value)}
+                      className="h-11"
+                    />
+                  )}
                 </div>
 
                 {/* Email */}

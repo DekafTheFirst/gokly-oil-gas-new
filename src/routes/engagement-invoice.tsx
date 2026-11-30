@@ -179,7 +179,9 @@ export default function EngagementInvoicePage() {
                   </div>
                 </div>
                 <Button asChild variant="outline" className="shrink-0 border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100">
-                  <Link to="/">Done —  Back to Gokly</Link>
+                  <Link to={invoice.engagement_id ? `/training/engagement-management/${invoice.engagement_id}` : "/"}>
+                    Done — Back to engagement
+                  </Link>
                 </Button>
               </div>
             ) : checkingStatus ? (

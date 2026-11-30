@@ -173,7 +173,7 @@ export default function OrganizationDetails() {
                 </div>
                 <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                   <Detail label="Contact name" value={organization.primary_contact} />
-                  <Detail label="Contact title" value={organization.primary_contact_title} />
+                  <Detail label="Job title" value={organization.primary_contact_title} />
                   <Detail label="Email" value={organization.email} />
                   <Detail label="Phone" value={organization.phone} />
                 </dl>

@@ -12,10 +12,12 @@ import {
   FileText,
   Info,
   LayoutDashboard,
+  Loader2,
+  Mail,
   Users,
   Wallet,
 } from "lucide-react";
-import { fetchEngagementById, type EngagementRecord } from "@/lib/engagements";
+import { fetchEngagementById, requestEngagementInvoiceEmail, type EngagementRecord } from "@/lib/engagements";
 import { EngagementTraineesTab } from "@/components/educert/EngagementTraineesTab";
 import { EngagementPaymentsTab } from "@/components/educert/EngagementPaymentsTab";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
@@ -100,6 +102,8 @@ export default function EngagementDetails() {
   const navigate = useNavigate();
   const [engagement, setEngagement] = useState<EngagementRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sendingInvoice, setSendingInvoice] = useState(false);
+  const [invoiceSentTo, setInvoiceSentTo] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const activeTab = tabParam === "trainees" || tabParam === "payments" ? tabParam : "overview";
@@ -136,6 +140,21 @@ export default function EngagementDetails() {
   const organizationDetailsPath = engagement?.organization_id
     ? `/training/organization-management/${encodeURIComponent(engagement.organization_id)}`
     : undefined;
+
+  const handleEmailInvoice = async () => {
+    if (!engagement) return;
+    setSendingInvoice(true);
+    try {
+      const response = await requestEngagementInvoiceEmail(engagement.id);
+      setInvoiceSentTo(response.sent_to);
+      toast.success(`Invoice emailed to ${response.sent_to}.`);
+    } catch (error) {
+      console.error("Failed to send invoice email:", error);
+      toast.error(error instanceof Error ? error.message : "Could not send the invoice email");
+    } finally {
+      setSendingInvoice(false);
+    }
+  };
 
   return (
     <AdminPageShell withSidebar>
@@ -489,6 +508,25 @@ export default function EngagementDetails() {
                     <Detail label="Invoice triggers" value={engagement.invoice_triggers} />
                     <Detail label="Payment due window" value={engagement.payment_due_window} />
                   </dl>
+
+                  {engagement.payment_status !== "PAID" && (
+                    <div className="flex flex-col gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => void handleEmailInvoice()}
+                        disabled={sendingInvoice}
+                        className="w-full bg-emerald-700 text-white hover:bg-emerald-800"
+                      >
+                        {sendingInvoice ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                        {invoiceSentTo ? "Resend invoice email" : "Email invoice to organization"}
+                      </Button>
+                      {invoiceSentTo && (
+                        <p className="text-center text-[11px] text-emerald-700">
+                          Last sent to {invoiceSentTo}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <button
                     type="button"

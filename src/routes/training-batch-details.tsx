@@ -1722,28 +1722,44 @@ function BatchDetailsView({ batch }: { batch: TrainingBatchDetail }) {
   const [waitlistError, setWaitlistError] = useState("");
 
   useEffect(() => {
-    if (tab !== "trainees" || enrollments !== null) return;
+    if (tab !== "trainees") return;
+    let cancelled = false;
     setEnrollmentsLoading(true);
     setEnrollmentsError("");
     fetchTrainingBatchEnrollments(batch.id)
-      .then((response) => setEnrollments(response.enrollments))
-      .catch((error: unknown) => {
-        setEnrollmentsError(error instanceof Error ? error.message : "Unable to load enrolled trainees.");
+      .then((response) => {
+        if (!cancelled) setEnrollments(response.enrollments);
       })
-      .finally(() => setEnrollmentsLoading(false));
-  }, [tab, enrollments, batch.id]);
+      .catch((error: unknown) => {
+        if (!cancelled) setEnrollmentsError(error instanceof Error ? error.message : "Unable to load enrolled trainees.");
+      })
+      .finally(() => {
+        if (!cancelled) setEnrollmentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, batch.id]);
 
   useEffect(() => {
-    if (tab !== "waitlist" || waitlist !== null) return;
+    if (tab !== "waitlist") return;
+    let cancelled = false;
     setWaitlistLoading(true);
     setWaitlistError("");
     fetchTrainingBatchWaitlist(batch.id)
-      .then((response) => setWaitlist(response.waitlist))
-      .catch((error: unknown) => {
-        setWaitlistError(error instanceof Error ? error.message : "Unable to load the waitlist.");
+      .then((response) => {
+        if (!cancelled) setWaitlist(response.waitlist);
       })
-      .finally(() => setWaitlistLoading(false));
-  }, [tab, waitlist, batch.id]);
+      .catch((error: unknown) => {
+        if (!cancelled) setWaitlistError(error instanceof Error ? error.message : "Unable to load the waitlist.");
+      })
+      .finally(() => {
+        if (!cancelled) setWaitlistLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, batch.id]);
 
   const tabs = [
     { id: "overview" as const, label: "Overview", icon: ClipboardList },

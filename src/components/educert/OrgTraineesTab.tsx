@@ -150,6 +150,7 @@ export function OrgTraineesTab({ organizationId }: { organizationId: string }) {
   const [previewRows, setPreviewRows] = useState<ParsedTrainee[] | null>(null);
   const [previewStatuses, setPreviewStatuses] = useState<Record<string, OrganizationTraineePreviewStatus>>({});
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [templateDownloading, setTemplateDownloading] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const loadTrainees = async () => {
@@ -311,10 +312,19 @@ export function OrgTraineesTab({ organizationId }: { organizationId: string }) {
               if (file) void handleFile(file);
             }}
           />
-          <Button variant="outline" size="sm" asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={templateDownloading}
+            onClick={() => {
+              setTemplateDownloading(true);
+              window.setTimeout(() => setTemplateDownloading(false), 1200);
+            }}
+            asChild
+          >
             <a href="/templates/trainee-upload-template.xlsx" download="trainee-upload-template.xlsx">
-              <Download className="h-4 w-4" />
-              Template
+              {templateDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {templateDownloading ? "Preparing…" : "Template"}
             </a>
           </Button>
           <Button variant="outline" size="sm" disabled={uploading} onClick={() => fileInput.current?.click()}>

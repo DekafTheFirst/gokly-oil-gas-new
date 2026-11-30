@@ -1,201 +1,545 @@
-import { useState } from "react";
-import { Users, GraduationCap, BadgeCheck, ShieldCheck, Calendar, Download, MoreVertical, Cloud } from "lucide-react";
-import { ACTIVITY, TRAINEES, TRENDS } from "@/lib/mock-data";
-import { createCourse } from "@/lib/courses";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Bell,
+  Building2,
+  ClipboardCheck,
+  Factory,
+  GraduationCap,
+  History,
+  MapPin,
+  Plus,
+  Receipt,
+  Search,
+  ShieldCheck,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
+import {
+  fetchTrainingBatches,
+  fetchTrainingBatchStats,
+  type TrainingBatchListItem,
+  type TrainingBatchStats,
+} from "@/lib/training-batches";
+import {
+  fetchEngagements,
+  fetchEngagementStats,
+  type EngagementRecord,
+  type EngagementStats,
+} from "@/lib/engagements";
+import { fetchAllUsers } from "@/lib/users";
+import { fetchAllCertificates, type Certificate } from "@/lib/certificates";
 
-const metrics = [
-  { label: "Total Active Users", value: "12,842", chip: "+12.5%", icon: Users, accent: "border-l-primary" },
-  { label: "Active Training Modules", value: "142", chip: "89% Cap.", icon: GraduationCap, accent: "border-l-energy" },
-  { label: "Certificates Issued", value: "3,502", chip: "Daily Record", icon: BadgeCheck, accent: "border-l-primary" },
-  { label: "Compliance Score", value: "98.2%", chip: "Stable", icon: ShieldCheck, accent: "border-l-primary-deep" },
-];
+function formatMoney(amount: number | string | null | undefined, currency = "NGN") {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: currency || "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short" }).format(date);
+}
+
+function formatDateRange(start: string | null, end: string | null) {
+  const s = formatDate(start);
+  const e = formatDate(end);
+  if (s && e) return s === e ? s : `${s}–${e}`;
+  return s || e || "TBC";
+}
+
+function timeAgo(value: string) {
+  const then = new Date(value).getTime();
+  if (Number.isNaN(then)) return "";
+  const mins = Math.max(1, Math.floor((Date.now() - then) / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return formatDate(value) || "";
+}
+
+const BATCH_STATUS_STYLES: Record<string, string> = {
+  ACTIVE: "bg-emerald-50 text-emerald-800 border-emerald-200/60",
+  UPCOMING: "bg-blue-50 text-blue-800 border-blue-200/60",
+  DRAFT: "bg-slate-100 text-slate-700 border-slate-200",
+  COMPLETED: "bg-slate-100 text-slate-600 border-slate-200",
+  CANCELLED: "bg-red-50 text-red-700 border-red-200/60",
+};
+
+const BATCH_DOT: Record<string, string> = {
+  ACTIVE: "bg-emerald-500",
+  UPCOMING: "bg-blue-500",
+  DRAFT: "bg-slate-400",
+  COMPLETED: "bg-slate-300",
+  CANCELLED: "bg-red-400",
+};
+
+const PAYMENT_STYLES: Record<string, { label: string; cls: string }> = {
+  PAID: { label: "Settled", cls: "bg-emerald-50 text-emerald-700 border-emerald-200/50" },
+  PENDING: { label: "Pending", cls: "bg-amber-50 text-amber-700 border-amber-200/50" },
+  UNPAID: { label: "Unpaid", cls: "bg-slate-100 text-slate-700 border-slate-200" },
+};
+
+function PanelHeader({ icon: Icon, title, aside }: { icon: typeof GraduationCap; title: string; aside?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-3.5 py-2.5">
+      <div className="flex items-center gap-1.5">
+        <Icon className="h-4 w-4 text-primary" />
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">{title}</h2>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+const cardCls = "rounded-lg border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden";
+const kpiCls = "flex flex-col justify-between gap-2 rounded-lg border border-slate-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-slate-300";
 
 export default function Admin() {
-  const [courseForm, setCourseForm] = useState({
-    title: "",
-    category: "",
-    tier: "",
-    hours: "",
-    image: "",
-    blurb: "",
-  });
-  const [statusMessage, setStatusMessage] = useState("");
-  const [creatingCourse, setCreatingCourse] = useState(false);
+  const [batches, setBatches] = useState<TrainingBatchListItem[]>([]);
+  const [batchStats, setBatchStats] = useState<TrainingBatchStats | null>(null);
+  const [engagements, setEngagements] = useState<EngagementRecord[]>([]);
+  const [engagementStats, setEngagementStats] = useState<EngagementStats | null>(null);
+  const [traineeCount, setTraineeCount] = useState<number | null>(null);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleCreateCourse = async (event) => {
-    event.preventDefault();
-    setStatusMessage("");
-    if (!courseForm.title || !courseForm.category || !courseForm.tier || !courseForm.hours || !courseForm.blurb) {
-      setStatusMessage("Please complete all required course fields.");
-      return;
-    }
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      fetchTrainingBatches(1, 8),
+      fetchTrainingBatchStats(),
+      fetchEngagements(1, 50),
+      fetchEngagementStats(),
+      fetchAllUsers(1, 1, "", "TRAINEE"),
+      fetchAllCertificates(1, 5),
+    ]).then(([batchesRes, batchStatsRes, engRes, engStatsRes, usersRes, certsRes]) => {
+      if (!active) return;
+      if (batchesRes.status === "fulfilled") setBatches(batchesRes.value.batches || []);
+      if (batchStatsRes.status === "fulfilled") setBatchStats(batchStatsRes.value.stats);
+      if (engRes.status === "fulfilled") setEngagements(engRes.value.engagements || []);
+      if (engStatsRes.status === "fulfilled") setEngagementStats(engStatsRes.value.stats);
+      if (usersRes.status === "fulfilled") {
+        setTraineeCount(usersRes.value.counts?.TRAINEE ?? usersRes.value.trainee_stats?.total ?? null);
+      }
+      if (certsRes.status === "fulfilled") setCertificates(certsRes.value.certificates || []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    try {
-      setCreatingCourse(true);
-      const response = await createCourse(courseForm);
-      setStatusMessage(`Course created: ${response.course.title}`);
-      setCourseForm({ title: "", category: "", tier: "", hours: "", image: "", blurb: "" });
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : "Unable to create course.");
-    } finally {
-      setCreatingCourse(false);
+  const paidTotal = useMemo(
+    () => engagements.filter((e) => e.payment_status === "PAID").reduce((sum, e) => sum + Number(e.total_amount || 0), 0),
+    [engagements],
+  );
+
+  const featuredBatches = useMemo(
+    () =>
+      batches
+        .filter((b) => b.status !== "COMPLETED" && b.status !== "CANCELLED")
+        .sort((a, b) => (a.start_date || "9999").localeCompare(b.start_date || "9999"))
+        .slice(0, 6),
+    [batches],
+  );
+
+  const featuredEngagements = engagements.slice(0, 3);
+
+  const locations = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const b of batches) {
+      if (!b.location) continue;
+      map.set(b.location, (map.get(b.location) || 0) + 1);
     }
-  };
+    return [...map.entries()].slice(0, 4);
+  }, [batches]);
+
+  const paymentBreakdown = useMemo(() => {
+    const counts = { PAID: 0, PENDING: 0, UNPAID: 0 };
+    for (const e of engagements) {
+      const key = (e.payment_status || "UNPAID") as keyof typeof counts;
+      if (key in counts) counts[key] += 1;
+    }
+    return counts;
+  }, [engagements]);
+
+  const kpis = [
+    {
+      label: "Total Committed",
+      value: formatMoney(engagementStats?.total_committed, "NGN"),
+      sub: [
+        engagementStats ? `${engagementStats.active_count} active` : null,
+        engagementStats && engagementStats.outstanding_count > 0 ? `${engagementStats.outstanding_count} outstanding` : null,
+      ].filter(Boolean).join(" • ") || "—",
+      icon: Wallet,
+      iconCls: "bg-emerald-50 text-emerald-700",
+    },
+    {
+      label: "Active Batches",
+      value: batchStats ? String(batchStats.active_count + batchStats.upcoming_count) : "—",
+      sub: batchStats
+        ? `${batchStats.active_count} in-session • ${batchStats.upcoming_count + batchStats.draft_count} staged`
+        : "—",
+      icon: GraduationCap,
+      iconCls: "bg-slate-100 text-slate-700",
+    },
+    {
+      label: "Total Trainees",
+      value: traineeCount !== null ? traineeCount.toLocaleString() : "—",
+      sub: batchStats && batchStats.waitlist_count > 0 ? `${batchStats.waitlist_count} on batch waitlists` : "—",
+      icon: Users,
+      iconCls: "bg-blue-50 text-blue-700",
+    },
+    {
+      label: "Revenue Received",
+      value: formatMoney(paidTotal, "NGN"),
+      sub: `${paymentBreakdown.PAID} engagements settled`,
+      icon: BadgeCheck,
+      iconCls: "bg-emerald-50 text-emerald-700",
+    },
+  ];
 
   return (
-    <AdminPageShell withSidebar searchPlaceholder="Search audit logs...">
-      <div className="page-padding">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-extrabold leading-tight md:text-5xl">Administrative Overview</h1>
-            <p className="mt-2 text-muted-foreground">Real-time platform performance and compliance tracking.</p>
-          </div>
-          <div className="flex gap-3">
-            <button className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-semibold hover:bg-muted">
-              <Calendar className="h-4 w-4" /> Last 30 Days
-            </button>
-            <button className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-deep">
-              <Download className="h-4 w-4" /> Export Report
-            </button>
-          </div>
-        </div>
-        <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((m) => (
-            <div key={m.label} className={`rounded-xl border-l-4 bg-card p-5 shadow-[var(--shadow-card)] ${m.accent}`}>
-              <div className="flex items-start justify-between">
-                <div className="grid h-10 w-10 place-items-center rounded-md bg-muted"><m.icon className="h-5 w-5 text-primary" /></div>
-                <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{m.chip}</span>
+    <AdminPageShell withSidebar searchPlaceholder="Search certification, batch, trainee...">
+      <main className="min-h-screen bg-[#f8fafc]">
+        <div className="mx-auto flex w-full max-w-[1460px] flex-col gap-4 px-7 py-5">
+          {/* Header */}
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-200/60 pb-1 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Operations Dashboard</h1>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-700">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+                  Live Operations
+                </span>
               </div>
-              <p className="label-eyebrow mt-5">{m.label}</p>
-              <p className="mt-2 font-display text-3xl font-extrabold">{m.value}</p>
-              <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-muted">
-                <div className="h-full w-2/3 rounded-full bg-primary" />
-              </div>
+              <p className="text-[13px] text-slate-500">
+                Monitor active training batches, client engagements, and trainee progress.
+              </p>
             </div>
-          ))}
-        </section>
-        <section className="mt-8 grid gap-6">
-          <div className="rounded-2xl bg-card p-6 shadow-[var(--shadow-card)]">
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-xl font-bold">Certification Trends</h2>
-                <p className="text-sm text-muted-foreground">Monthly distribution of technical certifications</p>
-              </div>
-              <div className="flex items-center gap-4 text-xs">
-                <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> Offshore</span>
-                <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-energy" /> HSE Safety</span>
-              </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                to="/training/trainees/create"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+              >
+                <UserPlus className="h-[15px] w-[15px] text-slate-500" /> Quick Enroll
+              </Link>
+              <Link
+                to="/training/certificate-management"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+              >
+                <ClipboardCheck className="h-[15px] w-[15px] text-slate-500" /> Certificates
+              </Link>
+              <Link
+                to="/training/organization-management/create"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+              >
+                <Building2 className="h-[15px] w-[15px] text-slate-500" /> New Client
+              </Link>
+              <Link
+                to="/training/batches/create"
+                className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800"
+              >
+                <Plus className="h-[15px] w-[15px]" /> Create Batch
+              </Link>
             </div>
-            <div className="mt-8 flex h-56 items-end gap-3">
-              {TRENDS.map((t) => {
-                const h = Math.max(15, t.v);
-                const isPeak = t.v === Math.max(...TRENDS.map((x) => x.v));
-                return (
-                  <div key={t.m} className="flex flex-1 flex-col items-center gap-2">
-                    <div className={`w-full rounded-t-md transition ${isPeak ? "bg-primary" : "bg-primary/25"}`} style={{ height: `${h}%` }} />
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t.m}</span>
+          </div>
+
+          {/* KPIs */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {kpis.map((kpi) => (
+              <div key={kpi.label} className={kpiCls}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">{kpi.label}</span>
+                  <div className={`flex h-6 w-6 items-center justify-center rounded-md ${kpi.iconCls}`}>
+                    <kpi.icon className="h-[15px] w-[15px]" />
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        
-        </section>
-      </div>
-
-      {/* Certificate Mgmt preview */}
-      {/* <section className="mt-8 rounded-2xl bg-card p-6 shadow-[var(--shadow-card)]">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">Certificate Management</h2>
-            <p className="text-sm text-muted-foreground">Validate and issue certifications for personnel.</p>
-          </div>
-          <button className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-deep">
-            <BadgeCheck className="h-4 w-4" /> Bulk Issue Selected
-          </button>
-        </div>
-
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left label-eyebrow">
-                <th className="py-3"></th>
-                <th className="py-3">Trainee</th>
-                <th className="py-3">Course</th>
-                <th className="py-3">Score</th>
-                <th className="py-3">Date</th>
-                <th className="py-3">Status</th>
-                <th className="py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TRAINEES.map((t) => (
-                <tr key={t.id} className="border-b border-border last:border-0">
-                  <td className="py-4"><input type="checkbox" className="h-4 w-4 rounded border-border text-primary" /></td>
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">{t.initials}</div>
-                      <div>
-                        <p className="font-semibold">{t.name}</p>
-                        <p className="text-xs text-muted-foreground">ID: {t.id}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4">{t.course}</td>
-                  <td className="py-4 font-semibold text-primary">{t.score}%</td>
-                  <td className="py-4">{t.date}</td>
-                  <td className="py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${t.status === "Issued" ? "bg-primary/10 text-primary" : "bg-energy/20 text-energy-foreground"}`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${t.status === "Issued" ? "bg-primary" : "bg-energy"}`} />
-                      {t.status}
-                    </span>
-                  </td>
-                  <td className="py-4 text-right">
-                    {t.status === "Pending" ? (
-                      <button className="rounded-md border border-primary px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground">Issue Now</button>
-                    ) : (
-                      <button aria-label="more" className="text-muted-foreground hover:text-foreground"><MoreVertical className="h-4 w-4" /></button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section> */}
-
-      {/* Recent Platform Activity */}
-      {/* <section className="mt-8 rounded-2xl bg-card p-6 shadow-[var(--shadow-card)]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Recent Platform Activity</h2>
-            <p className="text-sm text-muted-foreground">Live feed of global certification events</p>
-          </div>
-          <button className="text-sm font-semibold text-primary hover:text-primary-deep">View Full Audit Log →</button>
-        </div>
-        <div className="mt-5 divide-y divide-border">
-          {ACTIVITY.map((a) => (
-            <div key={a.certId} className="grid grid-cols-1 items-center gap-3 py-4 md:grid-cols-[1.5fr_1.2fr_1fr_1fr_0.8fr_40px]">
-              <div className="flex items-center gap-3">
-                <div className="grid h-9 w-9 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">{a.initials}</div>
+                </div>
                 <div>
-                  <p className="font-semibold">{a.name}</p>
-                  <p className="text-xs text-muted-foreground">{a.role}</p>
+                  <div className="text-2xl font-bold tracking-tight text-slate-900">
+                    {loading ? <span className="inline-block h-6 w-16 animate-pulse rounded bg-slate-100" /> : kpi.value}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">{kpi.sub}</div>
                 </div>
               </div>
-              <div><span className="rounded-md bg-accent px-2 py-1 text-xs font-semibold text-accent-foreground">{a.module}</span></div>
-              <p className="text-sm">{a.time}</p>
-              <p className="text-sm font-mono text-muted-foreground">{a.certId}</p>
-              <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${a.status === "Issued" ? "bg-primary/10 text-primary" : "bg-energy/20 text-energy-foreground"}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${a.status === "Issued" ? "bg-primary" : "bg-energy"}`} />
-                {a.status}
-              </span>
-              <button aria-label="more" className="justify-self-end text-muted-foreground hover:text-foreground"><MoreVertical className="h-4 w-4" /></button>
+            ))}
+          </div>
+
+          {/* Main grid */}
+          <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12">
+            {/* Left column */}
+            <div className="flex flex-col gap-3.5 lg:col-span-8">
+              {/* Training Batches */}
+              <section className={cardCls}>
+                <PanelHeader
+                  icon={GraduationCap}
+                  title="Training Batches"
+                  aside={
+                    <Link to="/training/batches" className="flex items-center gap-0.5 text-xs font-semibold text-primary transition-colors hover:text-emerald-800">
+                      View All <ArrowRight className="h-[13px] w-[13px]" />
+                    </Link>
+                  }
+                />
+                <div className="flex flex-col divide-y divide-slate-100">
+                  {featuredBatches.length === 0 && !loading ? (
+                    <p className="px-3.5 py-6 text-center text-xs text-slate-400">No upcoming or active batches.</p>
+                  ) : (
+                    featuredBatches.map((batch) => {
+                      const capacity = batch.capacity && batch.capacity > 0 ? batch.capacity : null;
+                      const pct = capacity ? Math.min(100, Math.round((batch.enrolled_count / capacity) * 100)) : 0;
+                      const full = capacity !== null && batch.enrolled_count >= capacity;
+                      return (
+                        <div key={batch.id} className="flex flex-col justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="shrink-0 rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                              {batch.batch_code || `#${batch.id.slice(0, 6)}`}
+                            </span>
+                            <div className="flex min-w-0 flex-col">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-sm font-semibold text-slate-900">{batch.course_title || batch.name}</span>
+                                <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${BATCH_STATUS_STYLES[batch.status] || BATCH_STATUS_STYLES.DRAFT}`}>
+                                  {batch.status}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-slate-500">
+                                <span>{formatDateRange(batch.start_date, batch.end_date)}</span>
+                                {batch.location && (
+                                  <>
+                                    <span className="text-slate-300">•</span>
+                                    <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{batch.location}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                            <div className="flex flex-col sm:text-right">
+                              <span className="text-[13px] font-semibold text-slate-800">
+                                {batch.enrolled_count}{capacity ? `/${capacity}` : ""} Seats
+                              </span>
+                              {capacity && (
+                                <div className="mt-0.5 h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                                  <div
+                                    className={`h-full rounded-full ${full ? "bg-amber-500" : "bg-primary"}`}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <Link
+                              to={`/training/batches/${batch.id}`}
+                              className="rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200/80"
+                            >
+                              Roster
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* Client Engagements */}
+              <section className={cardCls}>
+                <PanelHeader
+                  icon={Building2}
+                  title="Client Engagements"
+                  aside={
+                    <Link to="/training/engagement-management" className="flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-emerald-800">
+                      <Receipt className="h-3.5 w-3.5" /> Invoicing Ledger
+                    </Link>
+                  }
+                />
+                <div className="grid grid-cols-1 gap-2.5 p-3 md:grid-cols-3">
+                  {featuredEngagements.length === 0 && !loading ? (
+                    <p className="col-span-3 py-4 text-center text-xs text-slate-400">No client engagements yet.</p>
+                  ) : (
+                    featuredEngagements.map((eng) => {
+                      const pay = PAYMENT_STYLES[eng.payment_status || "UNPAID"] || PAYMENT_STYLES.UNPAID;
+                      return (
+                        <Link
+                          key={eng.id}
+                          to={`/training/engagement-management/${eng.id}`}
+                          className="flex flex-col justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/40 p-3 transition-all hover:border-slate-300 hover:bg-white"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="truncate text-[13px] font-bold text-slate-900">{eng.organization_name || eng.name}</span>
+                              <span className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${pay.cls}`}>{pay.label}</span>
+                            </div>
+                            <div className="mt-0.5 font-mono text-[11px] text-slate-400">{eng.reference_id}</div>
+                            <div className="mt-1 text-base font-bold text-slate-900">{formatMoney(eng.total_amount, eng.currency)}</div>
+                          </div>
+                          <div className="flex flex-col gap-1 border-t border-slate-200/50 pt-1">
+                            <div className="flex justify-between text-[11px] text-slate-500">
+                              <span>Trainees</span>
+                              <span className="font-medium text-slate-800">{eng.total_trainees ?? eng.trainee_count ?? 0}</span>
+                            </div>
+                            <span className="mt-1 w-full rounded bg-slate-100 py-1.5 text-center text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200/80">
+                              View engagement
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* Locations */}
+              <section className={cardCls}>
+                <PanelHeader
+                  icon={Factory}
+                  title="Training Locations"
+                  aside={
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {locations.length} active site{locations.length === 1 ? "" : "s"}
+                    </span>
+                  }
+                />
+                <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2">
+                  {locations.length === 0 && !loading ? (
+                    <p className="col-span-2 py-4 text-center text-xs text-slate-400">No batch locations recorded yet.</p>
+                  ) : (
+                    locations.map(([location, count]) => (
+                      <div key={location} className="relative h-28 overflow-hidden rounded-md border border-slate-200/80 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900">
+                        <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent p-2.5">
+                          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white">
+                            <MapPin className="h-3.5 w-3.5" /> {location}
+                          </span>
+                          <span className="text-[11px] text-slate-300">{count} active batch{count === 1 ? "" : "es"}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
             </div>
-          ))}
+
+            {/* Right column */}
+            <div className="flex flex-col gap-3.5 lg:col-span-4">
+              {/* Batch status */}
+              <section className={cardCls}>
+                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-3.5 py-2.5">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">Batch Status</h3>
+                  <span className="rounded border border-emerald-200/50 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">Live</span>
+                </div>
+                <div className="flex flex-col divide-y divide-slate-100 px-3 text-xs">
+                  {(["ACTIVE", "UPCOMING", "DRAFT", "COMPLETED"] as const).map((status) => {
+                    const count =
+                      status === "ACTIVE" ? batchStats?.active_count
+                      : status === "UPCOMING" ? batchStats?.upcoming_count
+                      : status === "DRAFT" ? batchStats?.draft_count
+                      : batchStats?.completed_count;
+                    return (
+                      <div key={status} className="flex items-center justify-between py-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`h-1.5 w-1.5 rounded-full ${BATCH_DOT[status]}`} />
+                          <span className="text-[13px] font-medium text-slate-800">{status.charAt(0) + status.slice(1).toLowerCase()}</span>
+                        </div>
+                        <span className="text-xs font-medium text-slate-500">{count ?? "—"} batch{count === 1 ? "" : "es"}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="flex items-center justify-between py-2">
+                    <div className="flex items-center gap-2">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      <span className="text-[13px] font-medium text-slate-800">Waitlisted</span>
+                    </div>
+                    <span className="text-xs font-medium text-slate-500">{batchStats?.waitlist_count ?? "—"} entries</span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Engagement pipeline */}
+              <section className={cardCls}>
+                <PanelHeader icon={Receipt} title="Engagement Pipeline" />
+                <div className="flex flex-col gap-2 p-3">
+                  {(["PAID", "PENDING", "UNPAID"] as const).map((key) => {
+                    const count = paymentBreakdown[key];
+                    return (
+                      <div key={key} className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50/60 px-2.5 py-2">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          {PAYMENT_STYLES[key].label}
+                        </span>
+                        <span className="text-xs font-bold text-slate-800">{count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Recent certificates */}
+              <section className={cardCls}>
+                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-3.5 py-2.5">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">Recent Certificates</h3>
+                  <History className="h-[15px] w-[15px] text-slate-400" />
+                </div>
+                <div className="flex flex-col gap-2.5 p-3">
+                  {certificates.length === 0 && !loading ? (
+                    <p className="py-3 text-center text-xs text-slate-400">No certificates issued yet.</p>
+                  ) : (
+                    certificates.slice(0, 5).map((cert) => (
+                      <div key={cert.id} className="flex items-start gap-2">
+                        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-emerald-700">
+                          <BadgeCheck className="h-[13px] w-[13px]" />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-[13px] leading-snug text-slate-700">
+                            <strong className="font-semibold text-slate-900">{cert.student_name}</strong> — {cert.course_title}
+                          </span>
+                          <span className="mt-0.5 font-mono text-[11px] text-slate-400">
+                            {cert.certificate_number} · {timeAgo(cert.issued_at)}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <Link
+                    to="/training/certificate-management"
+                    className="mt-1 flex items-center justify-center gap-1 rounded-md border border-slate-200 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" /> Certificate Management
+                  </Link>
+                </div>
+              </section>
+
+              {/* Quick links strip */}
+              <section className="grid grid-cols-2 gap-2.5">
+                {[
+                  { to: "/training/waitlist", label: "Waitlist", icon: Bell },
+                  { to: "/training/trainees", label: "Trainees", icon: Users },
+                  { to: "/training/course-management", label: "Courses", icon: GraduationCap },
+                  { to: "/training/verify", label: "Verify Cert", icon: Search },
+                ].map(({ to, label, icon: Icon }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2.5 text-[13px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Icon className="h-4 w-4 text-primary" /> {label}
+                  </Link>
+                ))}
+              </section>
+            </div>
+          </div>
         </div>
-      </section> */}
+      </main>
     </AdminPageShell>
   );
 }

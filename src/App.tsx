@@ -25,6 +25,7 @@ import TrainingHome from "./routes/index";
 import TrainingCourses from "./routes/courses";
 import TrainingCourseDetails from "./routes/course-details";
 import CourseWaitlist from "./routes/course-waitlist";
+import MyWaitlist from "./routes/my-waitlist";
 import TrainingDashboard from "./routes/dashboard";
 import TraineeTrainingDetails from "./routes/trainee-training-details";
 import TrainingVerify from "./routes/verify";
@@ -93,6 +94,7 @@ const AppRoutes = () => {
         <Route path="/training/courses" element={<ProtectedRoute><TrainingCourses /></ProtectedRoute>} />
         <Route path="/training/courses/:courseId" element={<ProtectedRoute><TrainingCourseDetails /></ProtectedRoute>} />
         <Route path="/training/courses/:courseId/waitlist" element={<ProtectedRoute><CourseWaitlist /></ProtectedRoute>} />
+        <Route path="/training/my-waitlist" element={<ProtectedRoute><MyWaitlist /></ProtectedRoute>} />
         {/* Generic entry-point: redirects to the correct dashboard for the logged-in role */}
         <Route path="/training/home" element={<ProtectedRoute><DashboardRouter /></ProtectedRoute>} />
         {/* Trainee dashboard — canonical URL. /training/dashboard kept as alias for old links. */}

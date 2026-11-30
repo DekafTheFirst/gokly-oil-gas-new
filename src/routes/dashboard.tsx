@@ -5,8 +5,8 @@ import {
   ArrowRight,
   Award,
   BadgeCheck,
+  BellRing,
   Building2,
-  CalendarClock,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -113,17 +113,6 @@ function formatDateRange(start: string | null, end: string | null) {
   const formattedEnd = formatDate(end);
   if (formattedStart && formattedEnd) return `${formattedStart} – ${formattedEnd}`;
   return formattedStart || formattedEnd || "Schedule to be confirmed";
-}
-
-function formatRegWindow(start: string | null, end: string | null) {
-  const formattedStart = formatDate(start);
-  const formattedEnd = formatDate(end);
-  if (formattedStart && formattedEnd) {
-    return formattedStart === formattedEnd ? `Reg closes ${formattedEnd}` : `Reg open ${formattedStart} – ${formattedEnd}`;
-  }
-  if (formattedStart) return `Reg open from ${formattedStart}`;
-  if (formattedEnd) return `Reg until ${formattedEnd}`;
-  return null;
 }
 
 function formatMoney(value: string | number | null, currency: string | null) {
@@ -317,6 +306,9 @@ export default function Dashboard() {
               >
                 <Download className="h-4 w-4" /> Export ledger
               </button>
+              <Link to="/training/my-waitlist" className="inline-flex items-center gap-2 rounded-lg bg-muted px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted/70">
+                <BellRing className="h-4 w-4" /> My waitlist
+              </Link>
               <Link to="/training/courses" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
                 <GraduationCap className="h-4 w-4" /> Browse training
               </Link>
@@ -518,9 +510,6 @@ function TrainingCard({
             {course.code && <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4" />{course.code}</span>}
             {course.batch_name && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{course.batch_name}</span>}
             {(course.start_date || course.end_date) && <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4" />{formatDateRange(course.start_date, course.end_date)}</span>}
-            {formatRegWindow(course.registration_start_date, course.registration_end_date) && (
-              <span className="inline-flex items-center gap-1.5"><CalendarClock className="h-4 w-4" />{formatRegWindow(course.registration_start_date, course.registration_end_date)}</span>
-            )}
             {course.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{course.location}</span>}
           </div>
 

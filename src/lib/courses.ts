@@ -179,6 +179,14 @@ export interface CourseWaitlistSummary {
   timeframe: string | null;
   status: string;
   created_at: string;
+  course?: {
+    title: string | null;
+    code: string | null;
+    category: string | null;
+    thumbnail_url: string | null;
+    price: number | string | null;
+    currency: string | null;
+  } | null;
 }
 
 export interface PublicCourseListResponse {

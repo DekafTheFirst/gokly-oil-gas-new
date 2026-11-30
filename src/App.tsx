@@ -13,6 +13,8 @@ import Services from "./pages/Services";
 import Contact from "./pages/Contact";
 import Feedbacks from "./pages/Feedbacks";
 import AuthLogin from "./pages/AuthLogin";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import TraineeRegister from "./pages/TraineeRegister";
 import VerifyEmail from "./pages/VerifyEmail";
 import SetPassword from "./pages/SetPassword";
@@ -61,7 +63,7 @@ const DevErrorPreview = () => {
 
 const AppRoutes = () => {
   const location = useLocation();
-  const isEmailVerificationPage = location.pathname === "/auth/verify-email" || location.pathname === "/auth/set-password";
+  const isEmailVerificationPage = location.pathname === "/auth/verify-email" || location.pathname === "/auth/set-password" || location.pathname === "/auth/forgot-password" || location.pathname === "/auth/reset-password";
   const usesTrainingShell = location.pathname.startsWith("/training") || location.pathname === "/profile" || location.pathname.startsWith("/pay");
   const showNavbar = !usesTrainingShell;
   const showFooter = showNavbar && !isEmailVerificationPage;
@@ -80,6 +82,8 @@ const AppRoutes = () => {
         <Route path="/auth/register" element={<TraineeRegister />} />
         <Route path="/auth/verify-email" element={<VerifyEmail />} />
         <Route path="/auth/set-password" element={<SetPassword />} />
+        <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+        <Route path="/auth/reset-password" element={<ResetPassword />} />
         <Route path="/register" element={<TraineeRegister />} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/courses" element={<TrainingCourses />} />

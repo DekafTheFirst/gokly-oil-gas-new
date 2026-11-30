@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { ShieldCheck, AlertTriangle, Download, Upload, CheckCircle, XCircle, Eye, RefreshCw, Search } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { ShieldCheck, AlertTriangle, Download, Upload, CheckCircle, XCircle, Eye, RefreshCw, Search, Maximize2, Minimize2 } from "lucide-react";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +65,7 @@ export default function CertificateManagement() {
 
   // Bulk upload states
   const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [bulkExpanded, setBulkExpanded] = useState(false);
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<BulkUploadResult | null>(null);
@@ -71,7 +73,7 @@ export default function CertificateManagement() {
   const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [currentBatch, setCurrentBatch] = useState<CertificateBatch | null>(null);
-  const [batchPolling, setBatchPolling] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const rowsPerPage = 10;
 
   // Filters
@@ -91,6 +93,12 @@ export default function CertificateManagement() {
       try {
         const updated = await getBatchStatus(currentBatch.id);
         setCurrentBatch(updated);
+        // Refresh the certificates table once generation finishes so newly
+        // issued certs show up without a manual reload.
+        if (updated.status === 'completed' && currentBatch.status !== 'completed') {
+          fetchCertificates(currentPage, searchTerm, statusFilter, pageSize);
+          toast.success("Certificate batch finished — new certificates are listed below.");
+        }
       } catch (err) {
         console.error('Batch polling error:', err);
       }
@@ -241,14 +249,16 @@ export default function CertificateManagement() {
 
     try {
       setUploading(true);
+      setError("");
+      setUploadResult(null);
       const batch = await bulkUploadCertificates(parsedRows);
       setCurrentBatch(batch);
       setBulkFile(null);
       setParsedRows([]);
       setCurrentPage(1);
       setUploadResult(null);
-      setSuccessMessage("Batch submitted! Processing certificates...");
-      setTimeout(() => setSuccessMessage(""), 3000);
+      setShowBulkUpload(false);
+      toast.success("Batch submitted! Processing certificates...");
     } catch (err) {
       setUploadResult({
         error: err instanceof Error ? err.message : "Upload failed",
@@ -256,6 +266,23 @@ export default function CertificateManagement() {
     } finally {
       setUploading(false);
     }
+  };
+
+  // Clears the upload form only — currentBatch lives on the page now, so a
+  // batch still processing keeps polling and its ZIP stays downloadable.
+  const resetBulkUploadForm = () => {
+    setBulkFile(null);
+    setParsedRows([]);
+    setParseErrors([]);
+    setCurrentPage(1);
+    setUploadResult(null);
+    setError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const closeBulkUpload = () => {
+    resetBulkUploadForm();
+    setShowBulkUpload(false);
   };
 
   const totalPages = Math.max(1, Math.ceil(parsedRows.length / rowsPerPage));
@@ -279,23 +306,33 @@ export default function CertificateManagement() {
           <Button variant="outline" onClick={downloadTemplate}>
             <Download className="h-4 w-4" /> Template
           </Button>
-          <Dialog open={showBulkUpload} onOpenChange={setShowBulkUpload}>
+          <Dialog open={showBulkUpload} onOpenChange={(open) => { setShowBulkUpload(open); if (!open) resetBulkUploadForm(); }}>
             <DialogTrigger asChild>
               <Button>
                 <Upload className="h-4 w-4" /> Bulk Upload
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-3xl">
+            <DialogContent className={`grid max-h-[90dvh] gap-3 overflow-y-auto p-4 ${bulkExpanded ? "sm:max-w-6xl" : "sm:max-w-4xl"}`}>
               <DialogHeader>
                 <DialogTitle>Bulk Certificate Upload</DialogTitle>
                 <DialogDescription>
                   Upload a CSV or Excel file to issue multiple certificates at once.
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleBulkUpload} className="grid gap-5">
+              <button
+                type="button"
+                onClick={() => setBulkExpanded((v) => !v)}
+                aria-label={bulkExpanded ? "Shrink dialog" : "Expand dialog"}
+                title={bulkExpanded ? "Shrink" : "Expand"}
+                className="absolute right-12 top-4 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground opacity-80 transition hover:bg-muted hover:opacity-100"
+              >
+                {bulkExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </button>
+              <form onSubmit={handleBulkUpload} className="grid gap-4">
                 <div className="admin-dialog-section grid gap-2">
                   <Label htmlFor="file">Select File</Label>
                   <Input
+                    ref={fileInputRef}
                     className="cursor-pointer"
                     id="file"
                     type="file"
@@ -360,14 +397,14 @@ export default function CertificateManagement() {
                       </div>
                     </div>
                     <div className="overflow-x-auto rounded-lg border border-border/70 bg-background">
-                      <table className="admin-table table-fixed">
+                      <table className="admin-table table-fixed text-xs [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2">
                         <thead>
                           <tr>
-                            <th className="w-12">S/N</th>
-                            <th className="w-80">Name</th>
-                            <th className="w-72">Course</th>
-                            <th className="w-48">Phone Number</th>
-                            <th className="w-64">Email</th>
+                            <th className="w-[4%]">S/N</th>
+                            <th className="w-[22%]">Name</th>
+                            <th className="w-[30%]">Course</th>
+                            <th className="w-[14%]">Phone Number</th>
+                            <th className="w-[30%]">Email</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -392,51 +429,13 @@ export default function CertificateManagement() {
                   </div>
                 )}
 
-                {currentBatch && (
-                  <div className="admin-dialog-section">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Batch processing</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {currentBatch.completed_jobs}/{currentBatch.total_jobs} completed
-                          {currentBatch.failed_jobs > 0 && `, ${currentBatch.failed_jobs} failed`}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={
-                          currentBatch.status === 'completed'
-                            ? 'success'
-                            : currentBatch.status === 'failed'
-                              ? 'destructive'
-                              : 'warning'
-                        }
-                      >
-                        {currentBatch.status}
-                      </Badge>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all duration-300"
-                        style={{
-                          width: `${(currentBatch.completed_jobs / currentBatch.total_jobs) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    {currentBatch.status === 'completed' && currentBatch.zip_path && (
-                      <Button className="mt-4" onClick={() => downloadBatchZip(currentBatch.id)}>
-                        <Download className="h-4 w-4" /> Download ZIP
-                      </Button>
-                    )}
-                  </div>
-                )}
-
                 <div className="admin-dialog-footer">
-                  <Button type="button" variant="outline" onClick={() => setShowBulkUpload(false)}>
+                  <Button type="button" variant="outline" onClick={closeBulkUpload}>
                     Cancel
                   </Button>
                   <Button
                     type="submit"
-                    disabled={!bulkFile || uploading || currentBatch?.status === 'processing'}
+                    disabled={parsedRows.length === 0 || uploading || currentBatch?.status === 'processing'}
                   >
                     {uploading ? "Uploading..." : currentBatch?.status === 'processing' ? "Processing..." : "Upload & Generate"}
                   </Button>
@@ -459,6 +458,48 @@ export default function CertificateManagement() {
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-success/20 bg-success/5 p-4 text-sm text-success">
           <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{successMessage}</span>
+        </div>
+      )}
+
+      {/* Active bulk-generation batch — lives on the page so it survives the
+          upload dialog closing and keeps polling until completion. */}
+      {currentBatch && (
+        <div className="admin-card mt-6 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Certificate batch</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {currentBatch.completed_jobs}/{currentBatch.total_jobs} completed
+                {currentBatch.failed_jobs > 0 && `, ${currentBatch.failed_jobs} failed`}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Badge
+                variant={
+                  currentBatch.status === 'completed'
+                    ? 'success'
+                    : currentBatch.status === 'failed'
+                      ? 'destructive'
+                      : 'warning'
+                }
+              >
+                {currentBatch.status}
+              </Badge>
+              {currentBatch.status === 'completed' && currentBatch.zip_path && (
+                <Button size="sm" onClick={() => downloadBatchZip(currentBatch.id)}>
+                  <Download className="h-4 w-4" /> Download ZIP
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-300"
+              style={{
+                width: `${currentBatch.total_jobs ? (currentBatch.completed_jobs / currentBatch.total_jobs) * 100 : 0}%`,
+              }}
+            />
+          </div>
         </div>
       )}
 

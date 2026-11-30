@@ -100,3 +100,21 @@ export const acceptAccountInvite = async (token: string, password: string): Prom
     body: { password },
   });
 };
+
+export const requestPasswordReset = async (email: string): Promise<{ message: string }> => {
+  return apiFetch("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+};
+
+export const fetchPasswordReset = async (token: string): Promise<{ name: string; email: string }> => {
+  return apiFetch(`/auth/reset-password/${encodeURIComponent(token)}`);
+};
+
+export const resetPassword = async (token: string, password: string): Promise<{ message: string }> => {
+  return apiFetch(`/auth/reset-password/${encodeURIComponent(token)}`, {
+    method: "POST",
+    body: { password },
+  });
+};

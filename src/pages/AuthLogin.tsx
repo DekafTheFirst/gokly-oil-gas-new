@@ -159,7 +159,7 @@ const AuthLogin = () => {
                   <span className="text-muted-foreground">Remember me</span>
                   <input type="checkbox" className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
                 </label>
-                <Link to="/forgot-password" className="text-green-600 hover:text-green-700 font-medium">
+                <Link to="/auth/forgot-password" className="text-green-600 hover:text-green-700 font-medium">
                   Forgot password?
                 </Link>
               </div>

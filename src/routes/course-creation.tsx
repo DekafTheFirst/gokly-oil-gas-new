@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
+import { SubmitOverlay } from "@/components/SubmitOverlay";
 import { ModuleMaterials } from "@/components/educert/ModuleMaterials";
 import { CourseSaveSuccess, SUCCESS_REDIRECT_MS } from "@/components/educert/CourseSaveSuccess";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -4394,6 +4395,9 @@ export default function CourseCreation() {
         destructive
         onConfirm={handleConfirmDiscard}
       />
+      {loading && (
+        <SubmitOverlay title="Saving course…" subtitle="Please wait while we save this course." />
+      )}
     </AdminPageShell>
   );
 }

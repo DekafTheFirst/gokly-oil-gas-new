@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
+import { SubmitOverlay } from "@/components/SubmitOverlay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -876,6 +877,9 @@ export default function TraineeCreation() {
           </div>
         </div>
       </div>
+      {isSubmitting && (
+        <SubmitOverlay title="Saving trainee…" subtitle="Please wait while we save this trainee." />
+      )}
     </AdminPageShell>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ShieldCheck, QrCode, Download, Share2, Database, Lock, FileCheck2, Award, AlertCircle, Loader } from "lucide-react";
+import { ShieldCheck, Database, Lock, FileCheck2, Award, AlertCircle, Loader } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { verifyCertificate } from "@/lib/certificates";
 import { useLocation } from "react-router-dom";
@@ -77,22 +77,41 @@ export default function PublicVerification() {
     window.open(`/api${certificateData.pdf_path}`, '_blank');
   };
 
+  const verifiedAt = new Date().toLocaleString("en-US", {
+    year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit",
+  });
+
   return (
     <div className="flex min-h-screen flex-col bg-background" style={{ backgroundColor: '#f7f8f9' }}>
-      <div className="mx-auto max-w-[1200px] px-6 py-16">
+      <div className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-12 md:py-16">
         <header className="text-center">
+          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" /> Official Credential Registry
+          </div>
           <h1 className="text-3xl font-extrabold leading-tight md:text-4xl lg:text-5xl">Verify Official Credentials</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-muted-foreground">
-            Instantly validate Gokly oil &amp; gas certifications. Our high-performance compliance system ensures the integrity of field operations through secure, immutable records.
+          <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
+            Instantly validate Gokly oil &amp; gas certifications against our immutable compliance registry.
+            Every credential is cryptographically signed and traceable to its issuing batch.
           </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            {[
+              { icon: Lock, label: "QR-secured records" },
+              { icon: Database, label: "Immutable ledger" },
+              { icon: FileCheck2, label: "Real-time verification" },
+            ].map(({ icon: Icon, label }) => (
+              <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">
+                <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+              </span>
+            ))}
+          </div>
         </header>
-        
-        <div className="mt-10 rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
-          <form 
+
+        <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-border/60 bg-card p-3 shadow-[var(--shadow-card)]">
+          <form
             onSubmit={(e) => {
               e.preventDefault();
               handleVerify();
-            }} 
+            }}
             className="flex flex-wrap items-center gap-3 md:flex-nowrap"
           >
             <div className="relative flex-1">
@@ -104,18 +123,37 @@ export default function PublicVerification() {
                 className="h-14 w-full rounded-xl bg-input pl-12 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
-            <button 
+            <button
               type="submit"
               disabled={loading}
               className="h-14 rounded-xl bg-primary px-8 text-sm font-bold text-primary-foreground transition hover:bg-primary-deep md:w-auto w-full disabled:opacity-50"
             >
               {loading ? "Verifying..." : "Verify Now"}
             </button>
-            {/* <button type="button" aria-label="Scan QR" className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-input text-primary hover:bg-muted">
-              <QrCode className="h-6 w-6" />
-            </button> */}
           </form>
+          <p className="px-2 pb-1 pt-2 text-center text-xs text-muted-foreground">
+            The certificate number is printed on the issued certificate and encoded in its QR code.
+          </p>
         </div>
+
+        {!loading && !error && !verificationStatus && (
+          <div className="mx-auto mt-12 max-w-3xl">
+            <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">How verification works</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                { step: "01", title: "Enter the number", text: "Copy the certificate number from the certificate PDF or scan its QR code." },
+                { step: "02", title: "We check the registry", text: "The number is matched against Gokly's signed credential records in real time." },
+                { step: "03", title: "Get instant proof", text: "See the holder, course, issue date and live credential status — valid or revoked." },
+              ].map(({ step, title, text }) => (
+                <div key={step} className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
+                  <span className="font-mono text-xs font-bold text-primary">{step}</span>
+                  <h3 className="mt-2 text-sm font-bold text-foreground">{title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-10 grid gap-6">
           {loading && (
@@ -227,19 +265,17 @@ export default function PublicVerification() {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-                <div className="flex flex-wrap gap-3">
-                  {/* <button 
-                    onClick={downloadPDF}
-                    className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-deep"
-                  >
-                    <Download className="h-4 w-4" /> Download PDF
-                  </button> */}
-                  <button 
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
                     onClick={shareLink}
                     className="inline-flex items-center gap-2 rounded-md border border-primary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
                   >
                     <Share2 className="h-4 w-4" /> Share Link
                   </button>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <FileCheck2 className="h-3.5 w-3.5 text-primary" />
+                    Verified against Gokly registry · {verifiedAt}
+                  </span>
                 </div>
                 <button className="text-sm font-semibold text-muted-foreground hover:text-destructive">Report Discrepancy</button>
               </div>

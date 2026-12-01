@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
+import { SubmitOverlay } from "@/components/SubmitOverlay";
 import { format, parseISO } from "date-fns";
 
 interface DatePickerFieldProps {
@@ -824,6 +825,9 @@ export default function EngagementCreation() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {loading && (
+        <SubmitOverlay title="Saving engagement…" subtitle="Please wait while we save this engagement." />
+      )}
     </AdminPageShell>
   );
 }

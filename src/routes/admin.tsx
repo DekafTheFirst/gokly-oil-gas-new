@@ -15,6 +15,7 @@ import {
   Search,
   ScrollText,
   ShieldCheck,
+  TrendingUp,
   UserPlus,
   Users,
   Wallet,
@@ -34,6 +35,18 @@ import {
 } from "@/lib/engagements";
 import { fetchAllUsers } from "@/lib/users";
 import { fetchAllCertificates, type Certificate } from "@/lib/certificates";
+import { fetchAnalyticsSeries, type AnalyticsGranularity, type AnalyticsPoint } from "@/lib/analytics";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
 
 function formatMoney(amount: number | string | null | undefined, currency = "NGN") {
   const value = Number(amount);
@@ -116,6 +129,10 @@ export default function Admin() {
   const [engagementStats, setEngagementStats] = useState<EngagementStats | null>(null);
   const [traineeCount, setTraineeCount] = useState<number | null>(null);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [revenueAnalytics, setRevenueAnalytics] = useState<AnalyticsPoint[]>([]);
+  const [revenueGranularity, setRevenueGranularity] = useState<AnalyticsGranularity>("month");
+  const [growthAnalytics, setGrowthAnalytics] = useState<AnalyticsPoint[]>([]);
+  const [growthGranularity, setGrowthGranularity] = useState<AnalyticsGranularity>("month");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -143,6 +160,34 @@ export default function Admin() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchAnalyticsSeries(revenueGranularity)
+      .then((data) => {
+        if (active) setRevenueAnalytics(data.series || []);
+      })
+      .catch(() => {
+        if (active) setRevenueAnalytics([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [revenueGranularity]);
+
+  useEffect(() => {
+    let active = true;
+    fetchAnalyticsSeries(growthGranularity)
+      .then((data) => {
+        if (active) setGrowthAnalytics(data.series || []);
+      })
+      .catch(() => {
+        if (active) setGrowthAnalytics([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [growthGranularity]);
 
   const paidTotal = useMemo(
     () => engagements.filter((e) => e.payment_status === "PAID").reduce((sum, e) => sum + Number(e.total_amount || 0), 0),
@@ -278,6 +323,81 @@ export default function Admin() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Analytics */}
+          <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2">
+            <section className={cardCls}>
+              <PanelHeader
+                icon={TrendingUp}
+                title="Revenue Collected"
+                aside={
+                  <div className="flex items-center gap-1">
+                    {(["day", "month", "quarter", "year"] as const).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setRevenueGranularity(g)}
+                        className={`rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                          revenueGranularity === g ? "bg-emerald-700 text-white" : "text-slate-500 hover:bg-slate-100"
+                        }`}
+                      >
+                        {g === "day" ? "Day" : g === "month" ? "Month" : g === "quarter" ? "Quarter" : "Year"}
+                      </button>
+                    ))}
+                  </div>
+                }
+              />
+              <div className="h-80 p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueAnalytics} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+                    <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `₦${v >= 1000000 ? `${(v / 1000000).toFixed(1)}m` : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`} />
+                    <Tooltip
+                      formatter={(value) => [`₦${Number(value).toLocaleString()}`, "Revenue"]}
+                      contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}
+                    />
+                    <Bar dataKey="revenue" fill="#1b7a43" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+
+            <section className={cardCls}>
+              <PanelHeader
+                icon={Users}
+                title="New Trainees & Courses"
+                aside={
+                  <div className="flex items-center gap-1">
+                    {(["day", "month", "quarter", "year"] as const).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGrowthGranularity(g)}
+                        className={`rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                          growthGranularity === g ? "bg-emerald-700 text-white" : "text-slate-500 hover:bg-slate-100"
+                        }`}
+                      >
+                        {g === "day" ? "Day" : g === "month" ? "Month" : g === "quarter" ? "Quarter" : "Year"}
+                      </button>
+                    ))}
+                  </div>
+                }
+              />
+              <div className="h-80 p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={growthAnalytics} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+                    <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }} />
+                    <Line type="monotone" dataKey="trainees" name="Trainees" stroke="#2563eb" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="courses" name="Courses" stroke="#d97706" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
           </div>
 
           {/* Main grid */}

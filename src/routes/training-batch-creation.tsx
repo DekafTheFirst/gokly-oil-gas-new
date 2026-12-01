@@ -25,6 +25,7 @@ import {
   Eye,
 } from "lucide-react";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
+import { SubmitOverlay } from "@/components/SubmitOverlay";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -1542,17 +1543,10 @@ export default function TrainingBatchCreation() {
           </AlertDialog>
         </div>
         {isSubmitting && (
-          <div className="fixed inset-0 z-[50] flex flex-col items-center justify-center gap-4 bg-[#f8f9ff]/40 backdrop-blur-[0.5px]" role="status" aria-live="polite">
-            <Loader2 className="h-12 w-12 animate-spin text-[#1b7a43]" />
-            <div className="flex flex-col items-center gap-1">
-              <p className="text-base font-bold text-[#121c2a]">
-                {editBatchId ? "Saving changes…" : "Creating batch…"}
-              </p>
-              <p className="text-xs text-[#3f4940]">
-                Please wait while we save this training batch.
-              </p>
-            </div>
-          </div>
+          <SubmitOverlay
+            title={editBatchId ? "Saving changes…" : "Creating batch…"}
+            subtitle="Please wait while we save this training batch."
+          />
         )}
       </div>
     </AdminPageShell>

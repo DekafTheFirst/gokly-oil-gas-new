@@ -13,6 +13,7 @@ import {
   Plus,
   Receipt,
   Search,
+  ScrollText,
   ShieldCheck,
   UserPlus,
   Users,
@@ -524,6 +525,7 @@ export default function Admin() {
                   { to: "/training/trainees", label: "Trainees", icon: Users },
                   { to: "/training/course-management", label: "Courses", icon: GraduationCap },
                   { to: "/training/verify", label: "Verify Cert", icon: Search },
+                  { to: "/training/audit-logs", label: "Audit Log", icon: ScrollText },
                 ].map(({ to, label, icon: Icon }) => (
                   <Link
                     key={to}

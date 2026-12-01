@@ -27,6 +27,7 @@ import TrainingCourses from "./routes/courses";
 import TrainingCourseDetails from "./routes/course-details";
 import CourseWaitlist from "./routes/course-waitlist";
 import MyWaitlist from "./routes/my-waitlist";
+import AuditLogs from "./routes/audit-logs";
 import TrainingDashboard from "./routes/dashboard";
 import TraineeTrainingDetails from "./routes/trainee-training-details";
 import TrainingVerify from "./routes/verify";
@@ -121,6 +122,7 @@ const AppRoutes = () => {
         <Route path="/training/engagement-creation" element={<ProtectedRoute allowedRoles={["ADMIN"]}><EngagementCreation /></ProtectedRoute>} />
         <Route path="/pay/invoice/:reference" element={<EngagementInvoicePage />} />
         <Route path="/training/batches" element={<ProtectedRoute allowedRoles={["ADMIN"]}><TrainingBatches /></ProtectedRoute>} />
+        <Route path="/training/audit-logs" element={<ProtectedRoute allowedRoles={["ADMIN"]}><AuditLogs /></ProtectedRoute>} />
         <Route path="/training/waitlist" element={<ProtectedRoute allowedRoles={["ADMIN"]}><CourseWaitlistAdmin /></ProtectedRoute>} />
         <Route path="/training/batches/create" element={<ProtectedRoute allowedRoles={["ADMIN"]}><TrainingBatchCreation /></ProtectedRoute>} />
         <Route path="/training/batches/:batchId" element={<ProtectedRoute allowedRoles={["ADMIN"]}><TrainingBatchDetails /></ProtectedRoute>} />

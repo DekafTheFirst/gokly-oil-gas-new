@@ -16,6 +16,7 @@ import {
   CalendarDays,
   BellRing,
   Users,
+  ScrollText,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -32,7 +33,7 @@ const ADMIN_ITEMS: Item[] = [
   { to: "/training/engagement-management", label: "Engagements", icon: Briefcase },
   { to: "/training/batches", label: "Training Batches", icon: CalendarDays },
   { to: "/training/waitlist", label: "Course Waitlist", icon: BellRing },
-
+  { to: "/training/audit-logs", label: "Audit Trail", icon: ScrollText },
 ];
 
 const TRAINER_ITEMS: Item[] = [

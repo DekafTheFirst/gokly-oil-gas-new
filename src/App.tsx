@@ -20,6 +20,7 @@ import VerifyEmail from "./pages/VerifyEmail";
 import SetPassword from "./pages/SetPassword";
 import Profile from "./pages/Profile";
 import DashboardRouter from "./components/DashboardRouter";
+import { getAuthToken } from "@/lib/auth";
 import NotFound from "./pages/NotFound";
 import TrainingHome from "./routes/index";
 import TrainingCourses from "./routes/courses";
@@ -129,7 +130,7 @@ const AppRoutes = () => {
         {import.meta.env.DEV && <Route path="/dev/error" element={<DevErrorPreview />} />}
       </Routes>
       {showFooter && <Footer />}
-      {!location.pathname.startsWith("/pay") && <ChatBot />}
+      {!usesTrainingShell && !getAuthToken() && <ChatBot />}
     </>
   );
 };

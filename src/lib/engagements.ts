@@ -135,6 +135,8 @@ export interface EngagementStats {
   completed_count: number;
   outstanding_count: number;
   total_committed: number;
+  paid_engagements?: number;
+  total_collected?: number;
 }
 
 export const fetchEngagements = async (

@@ -748,9 +748,9 @@ export default function TraineeCreation() {
                   <FormField
                     label="Job Title / Technical Designation"
                     htmlFor="input-role"
-                    className={jobTitle === OTHER_JOB_TITLE ? "md:col-span-2" : ""}
+                    className={``}
                   >
-                    <div className={`grid min-w-0 gap-4 ${jobTitle === OTHER_JOB_TITLE ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
+                    <div className={`grid min-w-0 gap-4 ${ "grid-cols-1" }`}>
                       <SelectField
                         id="input-role"
                         value={jobTitle}
@@ -766,7 +766,11 @@ export default function TraineeCreation() {
                         placeholder="Select job title"
                         options={TRAINEE_JOB_TITLES.map((title) => ({ value: title, label: title }))}
                       />
-                      {jobTitle === OTHER_JOB_TITLE && (
+                      
+                    </div>
+                  </FormField>
+                </div>
+                {jobTitle === OTHER_JOB_TITLE && (
                         <div className="flex min-w-0 flex-col gap-1.5">
                           <Label htmlFor="input-role-other" className="text-xs font-semibold text-[#3f4940]">
                             Specify job title
@@ -782,9 +786,6 @@ export default function TraineeCreation() {
                           )}
                         </div>
                       )}
-                    </div>
-                  </FormField>
-                </div>
                 <FormField label="Corporate Staff / Employee ID (Optional)" htmlFor="input-staff-id">
                   <Input id="input-staff-id" {...register("corporate_staff_id")} placeholder="e.g. SNEP-ENG-4491" className={fieldClassName} />
                 </FormField>
@@ -816,7 +817,7 @@ export default function TraineeCreation() {
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center flex-wrap justify-between gap-1">
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-[#3f4940]">Trainee ID</span>
                         <span className="shrink-0 text-[10px] font-bold text-[#006030]">ASSIGNED ON SAVE</span>
                       </div>

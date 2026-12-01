@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Download, Plus, Eye, Edit, ChevronLeft, ChevronRight, X, Briefcase, FileText, Clock, CheckCircle2, Wallet } from "lucide-react";
+import { Search, Download, Plus, Eye, Edit, ChevronLeft, ChevronRight, X, Briefcase, Clock, CheckCircle2, Wallet } from "lucide-react";
 import { fetchEngagements, fetchEngagementStats, type EngagementRecord, type EngagementStats } from "@/lib/engagements";
 import { fetchOrganizations, type OrganizationRecord } from "@/lib/organizations";
 import { Button } from "@/components/ui/button";
@@ -202,15 +202,17 @@ export default function EngagementManagement() {
           </div>
 
           <div className="p-4 rounded-xl border border-border bg-background shadow-sm flex flex-col justify-between relative overflow-hidden hover:shadow-md transition-shadow">
-            <div className="absolute top-2 right-2 p-1.5 rounded-md bg-gray-400/20 opacity-90">
-              <FileText className="h-3 w-3 text-gray-400" />
+            <div className="absolute top-2 right-2 p-1.5 rounded-md bg-emerald-500/20 opacity-90">
+              <Wallet className="h-3 w-3 text-emerald-500" />
             </div>
             <div className="mt-4 relative z-10">
               <div className="flex items-baseline gap-2 flex-col">
-                <span className="text-3xl font-bold">{stats.draft_count}</span>
-                <span className="text-xs font-bold text-gray-400">In Review</span>
+                <span className="text-2xl font-bold">{formatCurrency(stats.total_collected ?? 0)}</span>
+                <span className="text-xs font-bold text-emerald-500">Collected</span>
               </div>
-              <p className="text-sm text-muted-foreground mt-1">Pending commercial sign-off</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {stats.paid_engagements ?? 0} engagement{(stats.paid_engagements ?? 0) === 1 ? "" : "s"} settled
+              </p>
             </div>
           </div>
 

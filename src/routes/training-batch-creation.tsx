@@ -1448,7 +1448,9 @@ export default function TrainingBatchCreation() {
                     (allocation) => allocation.allocation_type === "CONTRACT"
                       && allocation.engagement_item_id === option.engagement_item_id,
                   );
-                  const disabled = alreadyAdded || option.available_seats <= 0;
+                  const requiresPrepayment = /upfront|100%|full/i.test(String(option.payment_terms || ""));
+                  const unpaid = requiresPrepayment && option.payment_status !== "PAID";
+                  const disabled = alreadyAdded || option.available_seats <= 0 || unpaid;
                   const selected = selectedQuotaIds.includes(option.engagement_item_id);
                   return (
                     <button
@@ -1473,12 +1475,17 @@ export default function TrainingBatchCreation() {
                         </span>
                         <span className="mt-1 block text-xs text-[#3f4940]">
                           {option.reference_id} · {option.course_name}
+                          {unpaid && (
+                            <span className="ml-1 font-semibold text-amber-700">· unpaid — allocation locked</span>
+                          )}
                         </span>
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-[#006030]">
                         {alreadyAdded
                           ? "Already added"
-                          : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
+                          : unpaid
+                            ? "Payment required"
+                            : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
                       </span>
                     </button>
                   );

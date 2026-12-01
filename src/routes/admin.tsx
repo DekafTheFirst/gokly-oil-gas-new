@@ -306,7 +306,7 @@ export default function Admin() {
                       return (
                         <div key={batch.id} className="flex flex-col justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center">
                           <div className="flex min-w-0 flex-col">
-                            <span className="w-fit rounded border border-slate-200 bg-slate-100 px-1 py-px font-mono text-[10px] font-bold leading-4 text-slate-700">
+                            <span className="w-fit rounded border border-slate-200 bg-slate-100 px-1 py-px font-mono text-[8px] font-[900] leading-4 text-slate-700">
                               {batch.batch_code || `#${batch.id.slice(0, 6)}`}
                             </span>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">

@@ -220,7 +220,7 @@ export default function Trainees() {
 
         <section aria-label="Trainee account summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {statCards.map(({ label, value, note, icon: Icon, iconStyle, progressStyle, progress }) => (
-            <article key={label} className="group rounded-xl bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+            <article key={label} className="group rounded-xl border border-border/60 bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
@@ -238,7 +238,7 @@ export default function Trainees() {
           ))}
         </section>
 
-        <section aria-label="Filter trainees" className="space-y-4 rounded-xl bg-card p-4 shadow-sm sm:p-5">
+        <section aria-label="Filter trainees" className="space-y-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
           <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-12">
             <div className="relative lg:col-span-8">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -283,7 +283,7 @@ export default function Trainees() {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-xl bg-card shadow-sm" aria-label="Trainee directory">
+        <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm" aria-label="Trainee directory">
           {error ? (
             <div className="px-6 py-12 text-center">
               <p className="font-semibold text-destructive">Trainees could not be loaded</p>

@@ -79,6 +79,8 @@ export interface TrainingBatchAllocationOption {
   reserved_seats: number;
   utilized: number;
   available_seats: number;
+  payment_terms?: string | null;
+  payment_status?: "PAID" | "PENDING" | "UNPAID";
 }
 
 export interface TrainingBatchListItem {

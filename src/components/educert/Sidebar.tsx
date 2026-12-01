@@ -24,7 +24,6 @@ type Item = { to: string; label: string; icon: LucideIcon };
 
 const ADMIN_ITEMS: Item[] = [
   { to: "/training/admin", label: "Dashboard", icon: ShieldCheck },
-  { to: "/training/courses", label: "Course Catalog", icon: ClipboardList },
   { to: "/training/certificate-management", label: "Certificate Management", icon: Award },
   { to: "/training/user-management", label: "User Management", icon: User },
   { to: "/training/trainees", label: "Trainee Directory", icon: Users },

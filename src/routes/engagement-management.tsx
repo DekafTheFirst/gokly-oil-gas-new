@@ -159,7 +159,7 @@ export default function EngagementManagement() {
 
   return (
     <AdminPageShell withSidebar>
-      <div className="w-full mx-auto px-10 py-6 space-y-6">
+      <div className="w-full mx-auto px-4 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4">
         <div className="space-y-2">

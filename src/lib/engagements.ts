@@ -1,4 +1,4 @@
-import { apiFetch } from "./api";
+import { apiFetch, API_BASE_URL } from "./api";
 import { getAuthToken } from "./auth";
 
 export interface EngagementItem {
@@ -6,12 +6,18 @@ export interface EngagementItem {
   engagement_id: string;
   course_id?: number;
   course_name: string;
+  course_code?: string | null;
   agreed_quantity: number;
   unit_price: number;
   discount?: string;
   calculated_total?: number;
   curriculum_notes?: string;
   created_at: string;
+  training_summary?: {
+    assigned: number;
+    no_batch: number;
+    by_status: Record<string, number>;
+  };
 }
 
 export interface EngagementAttachment {
@@ -323,6 +329,31 @@ export const fetchEngagementInvoiceStatus = async (
   reference: string,
 ): Promise<{ status: string; paid: boolean }> => {
   return apiFetch(`/engagements/invoice/${encodeURIComponent(reference)}/status`);
+};
+
+export const downloadEngagementItemCertificates = async (
+  engagementId: string,
+  itemId: string,
+  itemName: string,
+): Promise<{ issued: number; included: number }> => {
+  const response = await fetch(`${API_BASE_URL}/engagements/${engagementId}/items/${itemId}/certificates`, {
+    headers: { Authorization: `Bearer ${getAuthToken()}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data?.error || "Could not generate certificates.");
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `certificates-${(itemName || "item").replace(/[^a-zA-Z0-9]+/g, "-").slice(0, 40) || "item"}.zip`;
+  link.click();
+  URL.revokeObjectURL(url);
+  return {
+    issued: Number(response.headers.get("X-Certificates-Issued") || 0),
+    included: Number(response.headers.get("X-Certificates-Included") || 0),
+  };
 };
 
 export default {

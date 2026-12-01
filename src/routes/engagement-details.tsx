@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  Download,
   FileCheck2,
   FileText,
   Info,
@@ -17,7 +18,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { fetchEngagementById, requestEngagementInvoiceEmail, type EngagementRecord } from "@/lib/engagements";
+import { downloadEngagementItemCertificates, fetchEngagementById, requestEngagementInvoiceEmail, type EngagementItem, type EngagementRecord } from "@/lib/engagements";
 import { EngagementTraineesTab } from "@/components/educert/EngagementTraineesTab";
 import { EngagementPaymentsTab } from "@/components/educert/EngagementPaymentsTab";
 import { AdminPageShell } from "@/components/educert/AdminPageShell";
@@ -104,6 +105,7 @@ export default function EngagementDetails() {
   const [loading, setLoading] = useState(true);
   const [sendingInvoice, setSendingInvoice] = useState(false);
   const [invoiceSentTo, setInvoiceSentTo] = useState<string | null>(null);
+  const [certDownloadingId, setCertDownloadingId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const activeTab = tabParam === "trainees" || tabParam === "payments" ? tabParam : "overview";
@@ -153,6 +155,31 @@ export default function EngagementDetails() {
       toast.error(error instanceof Error ? error.message : "Could not send the invoice email");
     } finally {
       setSendingInvoice(false);
+    }
+  };
+
+  const BATCH_STATUS_BADGE: Record<string, string> = {
+    DRAFT: "border-slate-200 bg-slate-50 text-slate-600",
+    UPCOMING: "border-amber-200 bg-amber-50 text-amber-800",
+    ACTIVE: "border-blue-200 bg-blue-50 text-blue-800",
+    COMPLETED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    CANCELLED: "border-red-200 bg-red-50 text-red-700",
+  };
+
+  const handleDownloadCertificates = async (item: EngagementItem) => {
+    setCertDownloadingId(item.id);
+    try {
+      const result = await downloadEngagementItemCertificates(engagement?.id ?? "", item.id, item.course_name || "item");
+      toast.success(
+        result.included > 0
+          ? `Downloaded ${result.included} certificate${result.included === 1 ? "" : "s"}${result.issued ? ` (${result.issued} newly issued)` : ""}.`
+          : "Certificate bundle is empty.",
+      );
+    } catch (error) {
+      console.error("Failed to download certificates:", error);
+      toast.error(error instanceof Error ? error.message : "Could not generate certificates");
+    } finally {
+      setCertDownloadingId(null);
     }
   };
 
@@ -406,6 +433,11 @@ export default function EngagementDetails() {
                                 <h3 className="mt-1 break-words text-sm font-bold text-slate-900">
                                   {item.course_name || "Untitled training item"}
                                 </h3>
+                                {(item.course_code || item.course_id != null) && (
+                                  <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                                    {item.course_code || `course #${item.course_id}`}
+                                  </p>
+                                )}
                                 {item.curriculum_notes && (
                                   <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-slate-600">
                                     {item.curriculum_notes}
@@ -446,6 +478,43 @@ export default function EngagementDetails() {
                               </span>
                             </div>
                           </div>
+                          {item.training_summary && (item.training_summary.assigned > 0 || item.training_summary.no_batch > 0) && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Training status
+                              </span>
+                              {Object.entries(item.training_summary.by_status).map(([status, count]) => (
+                                <span
+                                  key={status}
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${BATCH_STATUS_BADGE[status] || "border-slate-200 bg-slate-50 text-slate-600"}`}
+                                >
+                                  {count} {status}
+                                </span>
+                              ))}
+                              {item.training_summary.no_batch > 0 && (
+                                <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                                  {item.training_summary.no_batch} UNASSIGNED
+                                </span>
+                              )}
+                              {(item.training_summary.by_status.COMPLETED ?? 0) > 0 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={certDownloadingId === item.id}
+                                  onClick={() => void handleDownloadCertificates(item)}
+                                  className="ml-auto border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                                >
+                                  {certDownloadingId === item.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Download className="h-4 w-4" />
+                                  )}
+                                  Certificates ({item.training_summary.by_status.COMPLETED})
+                                </Button>
+                              )}
+                            </div>
+                          )}
                         </article>
                       ))}
                     </div>

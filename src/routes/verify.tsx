@@ -6,6 +6,7 @@ import trainingImg from "@/assets/course-pipeline.jpg";
 import { useAuth } from "@/context/AuthContext";
 import Navbar from "@/components/Navbar";
 import { verifyCertificate } from "@/lib/certificates";
+import { API_BASE_URL } from "@/lib/api";
 import { useLocation } from "react-router-dom";
 
 export default function Verify() {
@@ -74,11 +75,26 @@ export default function Verify() {
   };
 
   const downloadPDF = async () => {
-    if (!certificateData?.pdf_path) {
-      alert("PDF not available");
-      return;
+    if (!certificateData?.certificate_number) return;
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/certificates/verify/${encodeURIComponent(certificateData.certificate_number)}/pdf`,
+      );
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        alert(data?.error || "PDF not available");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `certificate-${certificateData.certificate_number}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert("Failed to download certificate");
     }
-    window.open(`/api${certificateData.pdf_path}`, '_blank');
   };
 
   return (

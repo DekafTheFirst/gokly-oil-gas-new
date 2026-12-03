@@ -679,7 +679,7 @@ export default function TraineeTrainingDetails() {
                   />
                   <Fact
                     label="Funding"
-                    value={enrollment.sponsor ? `${enrollment.sponsor.name} sponsored` : "Self-funded"}
+                    value={enrollment.sponsor ? `Sponsored by ${enrollment.sponsor.name}` : "Self-funded"}
                     hint={enrollment.source_type ? `Source: ${enrollment.source_type.toLowerCase()}` : undefined}
                   />
                 </div>

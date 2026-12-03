@@ -136,7 +136,7 @@ function formatKobo(value: number | string | null, currency: string | null) {
 }
 
 function getFundingLabel(course: TraineeDashboardCourse) {
-  if (course.sponsor_name) return `${course.sponsor_name} sponsored`;
+  if (course.sponsor_name) return `Sponsored by ${course.sponsor_name} `;
   if (isSponsored(course)) return "Organization sponsored";
   return "Self-funded";
 }

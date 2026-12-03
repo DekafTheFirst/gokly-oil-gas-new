@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -1864,10 +1864,24 @@ function BatchDetailsView({ batch }: { batch: TrainingBatchDetail }) {
                     {batch.allocations.map((allocation) => (
                       <tr key={allocation.id} className="border-b border-[#becabd]/10 last:border-0">
                         <td className="px-5 py-3">
-                          <span className="block font-semibold text-[#121c2a]">{allocation.organization_name || "Open Public Enrollment"}</span>
+                          <span className="block font-semibold text-[#121c2a]">
+                            {allocation.organization_name || "Open Public Enrollment"}
+                          </span>
                           <span className="mt-0.5 block text-xs text-[#3f4940]">
-                            {allocation.engagement_name || allocation.course_name || "Self-funded public enrollment"}
-                            {allocation.reference_id && <span className="ml-1 font-mono">· {allocation.reference_id}</span>}
+                            {allocation.engagement_id ? (
+                              <Link
+                                to={`/training/engagement-management/${allocation.engagement_id}`}
+                                className="font-medium text-[#1b7a43] underline-offset-2 hover:underline"
+                              >
+                                {allocation.engagement_name || allocation.course_name || "View engagement"}
+                                {allocation.reference_id && <span className="ml-1 font-mono">· {allocation.reference_id}</span>}
+                              </Link>
+                            ) : (
+                              <>
+                                {allocation.engagement_name || allocation.course_name || "Self-funded public enrollment"}
+                                {allocation.reference_id && <span className="ml-1 font-mono">· {allocation.reference_id}</span>}
+                              </>
+                            )}
                           </span>
                         </td>
                         <td className="px-5 py-3 text-xs font-medium text-[#3f4940]">

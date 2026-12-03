@@ -262,7 +262,7 @@ export default function Admin() {
   return (
     <AdminPageShell withSidebar searchPlaceholder="Search certification, batch, trainee...">
       <main className="min-h-screen bg-[#f8fafc]">
-        <div className="mx-auto flex w-full max-w-[1460px] flex-col gap-4 px-7 py-5">
+        <div className="mx-auto flex w-full max-w-[1460px] flex-col gap-4 px-4 lg:px-7 py-5">
           {/* Header */}
           <div className="flex flex-col justify-between gap-3 border-b border-slate-200/60 pb-1 sm:flex-row sm:items-center">
             <div className="flex flex-col gap-0.5">
@@ -426,14 +426,17 @@ export default function Admin() {
                       return (
                         <div key={batch.id} className="flex flex-col justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center">
                           <div className="flex min-w-0 flex-col">
-                            <span className="w-fit rounded border border-slate-200 bg-slate-100 px-1 py-px font-mono text-[8px] font-[900] leading-4 text-slate-700">
-                              {batch.batch_code || `#${batch.id.slice(0, 6)}`}
-                            </span>
+                            
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <span className="text-sm font-semibold text-slate-900">{batch.course_title || batch.name}</span>
+                              
                               <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${BATCH_STATUS_STYLES[batch.status] || BATCH_STATUS_STYLES.DRAFT}`}>
                                 {batch.status}
                               </span>
+
+                              <span className="w-fit rounded border border-slate-200 bg-slate-100 px-1 py-px font-mono text-[8px] font-[900] leading-4 text-slate-700">
+                              {batch.batch_code || `#${batch.id.slice(0, 6)}`}
+                            </span>
                             </div>
                             <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-slate-500">
                               <span>{formatDateRange(batch.start_date, batch.end_date)}</span>

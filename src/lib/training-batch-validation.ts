@@ -271,6 +271,6 @@ export function getAllocationQuorumError(
     return sum + (Number.isFinite(seats) ? seats : 0);
   }, 0);
   return assigned < minQuorum
-    ? `Assigned seats (${assigned}) are below the minimum quorum of ${minQuorum}.`
+    ? `Assigned seats (${assigned}) are below the selected minimum of ${minQuorum}.`
     : null;
 }

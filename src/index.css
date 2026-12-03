@@ -282,3 +282,12 @@ html {
 .service-image-scrollbar::-webkit-scrollbar-thumb {
   border-radius: 9999px;
 }
+
+/* Sonner toast close button — sit inside the toast's top-right edge
+   instead of half-outside the corner. */
+[data-sonner-toast] [data-close-button] {
+  left: auto !important;
+  right: 10px !important;
+  top: 10px !important;
+  transform: none !important;
+}

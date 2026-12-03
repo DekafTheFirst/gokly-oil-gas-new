@@ -142,7 +142,7 @@ const App = () => (
     <TooltipProvider>
       <AuthProvider>
         <Toaster />
-        <Sonner position="top-right" />
+        <Sonner position="top-right" closeButton />
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>

@@ -780,10 +780,10 @@ export default function TrainingBatchCreation() {
               <h1 className="text-4xl font-bold leading-tight tracking-tight text-[#121c2a]" style={{ fontFamily: "'Work Sans', sans-serif" }}>
                 {editBatchId ? "Edit Training Batch" : "Create Training Batch"}
               </h1>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#e6eeff] px-3 py-1.5 text-xs font-semibold text-[#3f4940]">
+              {/* <span className="inline-flex items-center gap-2 rounded-full bg-[#e6eeff] px-3 py-1.5 text-xs font-semibold text-[#3f4940]">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8a6400]" />
                 {editBatchId ? "Editing Draft Batch" : "Form State: Unsaved Draft"}
-              </span>
+              </span> */}
             </div>
             <p className="max-w-3xl text-sm leading-relaxed text-[#3f4940]">
               Schedule a new training batch, configure yard venue logistics, assign certified instructors, and allocate corporate engagement quotas.

@@ -277,46 +277,59 @@ export default function TrainingBatches() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Search batches"
-                className="pl-9"
-                placeholder="Search batch code, name, course, location..."
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-              />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="batch-filter-search" className="text-xs font-semibold text-muted-foreground">Search</label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="batch-filter-search"
+                  aria-label="Search batches"
+                  className="pl-9"
+                  placeholder="Search batch code, name, course, location..."
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
             </div>
-            <Select value={courseFilter || "all"} onValueChange={(value) => resetPage(setCourseFilter, value === "all" ? "" : value)}>
-              <SelectTrigger aria-label="Filter by course"><SelectValue placeholder="All Courses" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Courses</SelectItem>
-                {courseOptions.map((course) => (
-                  <SelectItem key={course.id} value={String(course.id)}>{course.title}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={statusFilter} onValueChange={(value) => resetPage(setStatusFilter, value)}>
-              <SelectTrigger aria-label="Filter by status"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                {(Object.keys(STATUS_LABELS) as TrainingBatchListItem["status"][]).map((status) => (
-                  <SelectItem key={status} value={status}>{STATUS_LABELS[status]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={locationFilter || "all"} onValueChange={(value) => resetPage(setLocationFilter, value === "all" ? "" : value)}>
-              <SelectTrigger aria-label="Filter by location"><SelectValue placeholder="All Locations" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Locations</SelectItem>
-                {locationOptions.map((location) => (
-                  <SelectItem key={location} value={location}>{location}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Course</label>
+              <Select value={courseFilter || "all"} onValueChange={(value) => resetPage(setCourseFilter, value === "all" ? "" : value)}>
+                <SelectTrigger aria-label="Filter by course"><SelectValue placeholder="All Courses" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Courses</SelectItem>
+                  {courseOptions.map((course) => (
+                    <SelectItem key={course.id} value={String(course.id)}>{course.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Status</label>
+              <Select value={statusFilter} onValueChange={(value) => resetPage(setStatusFilter, value)}>
+                <SelectTrigger aria-label="Filter by status"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {(Object.keys(STATUS_LABELS) as TrainingBatchListItem["status"][]).map((status) => (
+                    <SelectItem key={status} value={status}>{STATUS_LABELS[status]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Location</label>
+              <Select value={locationFilter || "all"} onValueChange={(value) => resetPage(setLocationFilter, value === "all" ? "" : value)}>
+                <SelectTrigger aria-label="Filter by location"><SelectValue placeholder="All Locations" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Locations</SelectItem>
+                  {locationOptions.map((location) => (
+                    <SelectItem key={location} value={location}>{location}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </section>
 

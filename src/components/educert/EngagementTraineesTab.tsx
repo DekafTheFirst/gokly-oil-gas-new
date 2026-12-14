@@ -44,8 +44,6 @@ import {
   fetchOrganizationTrainees,
   type OrganizationTrainee,
 } from "@/lib/organizations";
-import { fetchTrainingBatches, type TrainingBatchListItem } from "@/lib/training-batches";
-
 export function EngagementTraineesTab({
   engagement,
   onTraineesChanged,
@@ -60,7 +58,6 @@ export function EngagementTraineesTab({
   const [loading, setLoading] = useState(true);
   const [poolTrainees, setPoolTrainees] = useState<OrganizationTrainee[]>([]);
   const [poolLoading, setPoolLoading] = useState(false);
-  const [batchesByCourse, setBatchesByCourse] = useState<Record<number, TrainingBatchListItem[]>>({});
   const [pickerItem, setPickerItem] = useState<EngagementItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pickerSearch, setPickerSearch] = useState("");
@@ -120,26 +117,10 @@ export function EngagementTraineesTab({
     };
   }, [organizationId]);
 
-  // Lazily fetch schedulable batches for each item's course.
-  useEffect(() => {
-    const courseIds = Array.from(
-      new Set(items.map((item) => item.course_id).filter((id): id is number => typeof id === "number")),
-    );
-    courseIds.forEach((courseId) => {
-      if (batchesByCourse[courseId]) return;
-      fetchTrainingBatches(1, 100, "", "", String(courseId), "")
-        .then((response) => {
-          setBatchesByCourse((prev) => ({
-            ...prev,
-            [courseId]: response.batches.filter((batch) => batch.status !== "CANCELLED"),
-          }));
-        })
-        .catch(() => {
-          setBatchesByCourse((prev) => ({ ...prev, [courseId]: [] }));
-        });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engagement.id, items]);
+  // Batches assignable to an item are exactly those with seat allocations —
+  // they arrive on the engagement payload, filtered to UPCOMING here.
+  const upcomingBatchesFor = (item: EngagementItem) =>
+    (item.allocated_batches ?? []).filter((batch) => ["UPCOMING", "ACTIVE"].includes(batch.status));
 
   const traineesForItem = (itemId: string) => trainees.filter((t) => t.engagement_item_id === itemId);
 
@@ -188,7 +169,22 @@ export function EngagementTraineesTab({
         toast.success(`Added ${response.added} ${response.added === 1 ? "trainee" : "trainees"} to ${pickerItem.course_name}.`);
       }
       if (response.skipped.length) {
-        toast.warning(`${response.skipped.length} selection${response.skipped.length === 1 ? "" : "s"} skipped — first reason: ${response.skipped[0].reason}`);
+        const reasonCounts = new Map<string, number>();
+        for (const skip of response.skipped) {
+          reasonCounts.set(skip.reason, (reasonCounts.get(skip.reason) ?? 0) + 1);
+        }
+        const total = response.skipped.length + response.added;
+        if (reasonCounts.size === 1 && reasonCounts.has("This training has already been completed")) {
+          toast.warning("Can't add new trainees — this training has already been completed.");
+        } else {
+          const breakdown = Array.from(reasonCounts.entries())
+            .map(([reason, count]) => `${count}× ${reason}`)
+            .join(" · ");
+          toast.warning(
+            `${response.skipped.length} of ${total} selected ${total === 1 ? "trainee was" : "trainees were"} not added`,
+            { description: breakdown },
+          );
+        }
       }
       setPickerItem(null);
       await loadTrainees();
@@ -272,7 +268,7 @@ export function EngagementTraineesTab({
       {items.map((item) => {
         const itemTrainees = traineesForItem(item.id);
         const agreed = Number(item.agreed_quantity) || 0;
-        const courseBatches = item.course_id ? batchesByCourse[item.course_id] ?? [] : [];
+        const courseBatches = upcomingBatchesFor(item);
         const remaining = Math.max(0, agreed - itemTrainees.length);
         const fill = agreed ? Math.min(100, Math.round((itemTrainees.length / agreed) * 100)) : 0;
 
@@ -312,6 +308,13 @@ export function EngagementTraineesTab({
               />
             </div>
 
+            {item.course_id && courseBatches.length === 0 && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-900">
+                No upcoming batches have seats allocated from this engagement yet — allocate seats on a
+                training batch before assigning trainees to one.
+              </p>
+            )}
+
             {itemTrainees.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-lg bg-slate-50 px-4 py-8 text-center">
                 <Users className="h-6 w-6 text-slate-300" />
@@ -341,7 +344,7 @@ export function EngagementTraineesTab({
                         <td>{trainee.email}</td>
                         <td className="text-sm text-slate-600">{trainee.phone || "—"}</td>
                         <td>
-                          {item.course_id && courseBatches.length > 0 ? (
+                          {(item.allocated_batches ?? []).length > 0 ? (
                             <Select
                               value={trainee.batch_id || "none"}
                               onValueChange={(value) => void handleBatchChange(trainee, value === "none" ? "" : value)}
@@ -351,24 +354,55 @@ export function EngagementTraineesTab({
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="none">No batch</SelectItem>
-                                {courseBatches.map((batch) => (
-                                  <SelectItem key={batch.id} value={batch.id}>
-                                    {batch.batch_code} — {batch.name}
-                                  </SelectItem>
-                                ))}
+                                {(item.allocated_batches ?? []).map((batch) => {
+                                  const isCurrent = trainee.batch_id === batch.id;
+                                  const selectable = ["UPCOMING", "ACTIVE"].includes(batch.status) || isCurrent;
+                                  return (
+                                    <SelectItem key={batch.id} value={batch.id} disabled={!selectable}>
+                                      {batch.batch_code} — {batch.name}
+                                      {batch.status !== "UPCOMING" && !isCurrent ? ` (${batch.status.toLowerCase()})` : ""}
+                                    </SelectItem>
+                                  );
+                                })}
                               </SelectContent>
                             </Select>
                           ) : (
-                            <span className="text-xs text-slate-500">{trainee.batch_name || "—"}</span>
+                            <span className="text-sm text-slate-600">{trainee.batch_name || "—"}</span>
                           )}
                         </td>
                         <td>
-                          {trainee.enrollment_id ? (
-                            <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-800">Enrolled</Badge>
+                          {!trainee.enrollment_id ? (
+                            <Badge
+                              variant="outline"
+                              className={
+                                !trainee.batch_id
+                                  ? "border-slate-300 bg-slate-50 text-slate-600"
+                                  : engagement.payment_status !== "PAID"
+                                    ? "border-amber-300 bg-amber-50 text-amber-700"
+                                    : "border-sky-300 bg-sky-50 text-sky-700"
+                              }
+                            >
+                              {!trainee.batch_id
+                                ? "Awaiting batch"
+                                : engagement.payment_status !== "PAID"
+                                  ? "Awaiting payment"
+                                  : "Awaiting enrollment"}
+                            </Badge>
+                          ) : trainee.enrollment_status === "COMPLETED" || trainee.completed_at ? (
+                            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-700">
+                              Completed
+                            </Badge>
+                          ) : Number(trainee.completion_percentage) > 0 ? (
+                            <Badge variant="outline" className="border-sky-300 bg-sky-50 text-sky-700">
+                              {Math.round(Number(trainee.completion_percentage))}% complete
+                            </Badge>
                           ) : (
-                            <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">Roster only</Badge>
+                            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700">
+                              Enrolled
+                            </Badge>
                           )}
                         </td>
+                        
                         <td className="text-right">
                           <Button
                             size="icon"
@@ -399,7 +433,7 @@ export function EngagementTraineesTab({
               on this item's roster are hidden.
             </DialogDescription>
           </DialogHeader>
-          {pickerItem?.course_id && (batchesByCourse[pickerItem.course_id] ?? []).length > 0 && (
+          {pickerItem && upcomingBatchesFor(pickerItem).length > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-slate-600">Batch</span>
               <Select value={pickerBatchId || "none"} onValueChange={(value) => setPickerBatchId(value === "none" ? "" : value)}>
@@ -408,7 +442,7 @@ export function EngagementTraineesTab({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">No batch (roster only)</SelectItem>
-                  {(batchesByCourse[pickerItem.course_id] ?? []).map((batch) => (
+                  {upcomingBatchesFor(pickerItem).map((batch) => (
                     <SelectItem key={batch.id} value={batch.id}>
                       {batch.batch_code} — {batch.name}
                     </SelectItem>

@@ -13,6 +13,7 @@ export interface EngagementItem {
   calculated_total?: number;
   curriculum_notes?: string;
   created_at: string;
+  allocated_batches?: Array<{ id: string; batch_code: string; name: string; status: string }>;
   training_summary?: {
     assigned: number;
     no_batch: number;
@@ -76,6 +77,9 @@ export interface EngagementTrainee {
   batch_name?: string | null;
   batch_code?: string | null;
   batch_status?: string | null;
+  enrollment_status?: string | null;
+  completion_percentage?: number | null;
+  completed_at?: string | null;
 }
 
 export interface EngagementTraineeInput {

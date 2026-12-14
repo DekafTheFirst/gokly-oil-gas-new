@@ -265,6 +265,7 @@ export default function TrainingBatchDetails() {
   const [batch, setBatch] = useState<TrainingBatchDetail | null>(null);
   const [batchLoading, setBatchLoading] = useState(true);
   const [batchError, setBatchError] = useState("");
+  const [detailVersion, setDetailVersion] = useState(0);
   const [courses, setCourses] = useState<TrainingBatchCourseOption[]>([]);
   const [trainers, setTrainers] = useState<TrainingBatchTrainerOption[]>([]);
   const [allocationOptions, setAllocationOptions] = useState<TrainingBatchAllocationOption[]>([]);
@@ -402,6 +403,7 @@ export default function TrainingBatchDetails() {
     try {
       const { batch: detail } = await fetchTrainingBatch(batchId);
       setBatch(detail);
+      setDetailVersion((version) => version + 1);
       setLocationId(LOCATIONS.find((item) => item.label === detail.location)?.id ?? LOCATIONS[0].id);
       setValue("course_id", detail.course_id, { shouldValidate: true });
       setValue("delivery_mode", detail.delivery_mode);
@@ -456,6 +458,7 @@ export default function TrainingBatchDetails() {
     try {
       const { batch: updated } = await transitionTrainingBatch(batch.id, pendingTransition);
       setBatch(updated);
+      setDetailVersion((version) => version + 1);
       toast.success(
         pendingTransition === "ACTIVE"
           ? "Batch started — registration and training can now proceed."
@@ -1509,7 +1512,7 @@ export default function TrainingBatchDetails() {
           </form>
           </>
           ) : (
-            <BatchDetailsView batch={batch} />
+            <BatchDetailsView batch={batch} detailVersion={detailVersion} />
           )}
           <Dialog
             open={quotaDialogOpen}
@@ -1529,7 +1532,8 @@ export default function TrainingBatchDetails() {
                     (allocation) => allocation.allocation_type === "CONTRACT"
                       && allocation.engagement_item_id === option.engagement_item_id,
                   );
-                  const disabled = alreadyAdded || option.available_seats <= 0;
+                  const allocatedElsewhere = Boolean(option.allocated_batch_id) && option.allocated_batch_id !== batch.id;
+                  const disabled = alreadyAdded || option.available_seats <= 0 || allocatedElsewhere;
                   const selected = selectedQuotaIds.includes(option.engagement_item_id);
                   return (
                     <button
@@ -1554,12 +1558,17 @@ export default function TrainingBatchDetails() {
                         </span>
                         <span className="mt-1 block text-xs text-[#3f4940]">
                           {option.reference_id} · {option.course_name}
+                          {allocatedElsewhere && (
+                            <span className="ml-1 font-semibold text-rose-700">· allocated to another batch</span>
+                          )}
                         </span>
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-[#006030]">
                         {alreadyAdded
                           ? "Already added"
-                          : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
+                          : allocatedElsewhere
+                            ? "Allocated elsewhere"
+                            : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
                       </span>
                     </button>
                   );
@@ -1712,7 +1721,7 @@ function FactCard({
   );
 }
 
-function BatchDetailsView({ batch }: { batch: TrainingBatchDetail }) {
+function BatchDetailsView({ batch, detailVersion }: { batch: TrainingBatchDetail; detailVersion: number }) {
   const [tab, setTab] = useState<"overview" | "schedule" | "trainees" | "waitlist">("overview");
   const [enrollments, setEnrollments] = useState<TrainingBatchEnrollment[] | null>(null);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
@@ -1739,7 +1748,7 @@ function BatchDetailsView({ batch }: { batch: TrainingBatchDetail }) {
     return () => {
       cancelled = true;
     };
-  }, [tab, batch.id]);
+  }, [tab, batch.id, detailVersion]);
 
   useEffect(() => {
     if (tab !== "waitlist") return;

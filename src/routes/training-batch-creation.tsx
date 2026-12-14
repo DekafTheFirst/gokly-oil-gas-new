@@ -500,6 +500,24 @@ export default function TrainingBatchCreation() {
     }
   };
 
+  // Re-fetch contract quotas (payment terms/status, reserved seats) for the
+  // currently selected course — called each time the quota picker opens so
+  // payment state is never stale.
+  const refreshAllocationOptions = async () => {
+    const courseId = Number(getValues("course_id"));
+    if (!Number.isInteger(courseId) || courseId <= 0) return;
+    const requestId = ++allocationOptionsRequest.current;
+    try {
+      const response = await fetchTrainingBatchOptions(courseId);
+      if (requestId === allocationOptionsRequest.current) {
+        setAllocationOptions(response.allocation_options);
+        setWaitlistCount(response.waitlist_count ?? 0);
+      }
+    } catch {
+      // Keep the last loaded options if the refresh fails.
+    }
+  };
+
   const updateLocation = (nextLocationId: string) => {
     setLocationId(nextLocationId);
     const nextLocation = LOCATIONS.find((item) => item.id === nextLocationId)?.label ?? DEFAULT_LOCATION;
@@ -1221,6 +1239,7 @@ export default function TrainingBatchCreation() {
                       onClick={() => {
                         setSelectedQuotaIds([]);
                         setQuotaDialogOpen(true);
+                        void refreshAllocationOptions();
                       }}
                       className="h-10 w-full bg-[#1b7a43] text-xs text-white shadow-sm hover:bg-[#006030] sm:w-auto"
                     >
@@ -1451,7 +1470,8 @@ export default function TrainingBatchCreation() {
                   );
                   const requiresPrepayment = /upfront|100%|full/i.test(String(option.payment_terms || ""));
                   const unpaid = requiresPrepayment && option.payment_status !== "PAID";
-                  const disabled = alreadyAdded || option.available_seats <= 0 || unpaid;
+                  const allocatedElsewhere = Boolean(option.allocated_batch_id) && option.allocated_batch_id !== editBatchId;
+                  const disabled = alreadyAdded || option.available_seats <= 0 || unpaid || allocatedElsewhere;
                   const selected = selectedQuotaIds.includes(option.engagement_item_id);
                   return (
                     <button
@@ -1479,14 +1499,19 @@ export default function TrainingBatchCreation() {
                           {unpaid && (
                             <span className="ml-1 font-semibold text-amber-700">· unpaid — allocation locked</span>
                           )}
+                          {allocatedElsewhere && (
+                            <span className="ml-1 font-semibold text-rose-700">· allocated to another batch</span>
+                          )}
                         </span>
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-[#006030]">
                         {alreadyAdded
                           ? "Already added"
-                          : unpaid
-                            ? "Payment required"
-                            : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
+                          : allocatedElsewhere
+                            ? "Allocated elsewhere"
+                            : unpaid
+                              ? "Payment required"
+                              : ` ${option.agreed_quantity} Agreed · ${option.available_seats} Unallocated`}
                       </span>
                     </button>
                   );

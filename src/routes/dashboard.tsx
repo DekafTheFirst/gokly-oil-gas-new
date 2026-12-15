@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Award,
   BadgeCheck,
-  BellRing,
   Building2,
   CalendarDays,
   CheckCircle2,
@@ -76,7 +75,7 @@ function isSponsored(course: TraineeDashboardCourse) {
 function matchesStatus(course: TraineeDashboardCourse, filter: TrainingFilter) {
   if (filter === "all") return true;
   if (filter === "active") return course.training_status === "IN_PROGRESS";
-  if (filter === "upcoming") return course.training_status === "ENROLLED" || course.training_status === "PENDING_PAYMENT";
+  if (filter === "upcoming") return ["ENROLLED", "PENDING_PAYMENT", "AWAITING_BATCH"].includes(course.training_status);
   if (filter === "completed") return course.training_status === "COMPLETED";
   return course.training_status === "CANCELLED";
 }
@@ -86,6 +85,7 @@ function statusLabel(course: TraineeDashboardCourse) {
     case "IN_PROGRESS": return "In progress";
     case "ENROLLED": return "Enrolled";
     case "PENDING_PAYMENT": return "Pending payment";
+    case "AWAITING_BATCH": return "Awaiting batch";
     case "COMPLETED": return "Completed";
     case "CANCELLED": return "Cancelled";
   }
@@ -96,6 +96,7 @@ function statusStyles(course: TraineeDashboardCourse) {
     case "IN_PROGRESS": return "bg-emerald-100 text-emerald-900";
     case "ENROLLED": return "bg-sky-100 text-sky-900";
     case "PENDING_PAYMENT": return "bg-amber-100 text-amber-900";
+    case "AWAITING_BATCH": return "bg-violet-100 text-violet-900";
     case "COMPLETED": return "bg-primary/10 text-primary";
     case "CANCELLED": return "bg-muted text-muted-foreground";
   }
@@ -219,7 +220,7 @@ export default function Dashboard() {
   const counts = useMemo(() => ({
     all: courses.length,
     active: courses.filter((course) => course.training_status === "IN_PROGRESS").length,
-    upcoming: courses.filter((course) => ["ENROLLED", "PENDING_PAYMENT"].includes(course.training_status)).length,
+    upcoming: courses.filter((course) => ["ENROLLED", "PENDING_PAYMENT", "AWAITING_BATCH"].includes(course.training_status)).length,
     completed: courses.filter((course) => course.training_status === "COMPLETED").length,
     cancelled: courses.filter((course) => course.training_status === "CANCELLED").length,
     sponsored: courses.filter(isSponsored).length,
@@ -244,7 +245,7 @@ export default function Dashboard() {
   }, [courses, fundingFilter, search, statusFilter]);
 
   const activeCourses = courses.filter((course) => course.training_status === "IN_PROGRESS");
-  const upcomingCourses = courses.filter((course) => ["ENROLLED", "PENDING_PAYMENT"].includes(course.training_status));
+  const upcomingCourses = courses.filter((course) => ["ENROLLED", "PENDING_PAYMENT", "AWAITING_BATCH"].includes(course.training_status));
   const completedCourses = courses.filter((course) => course.training_status === "COMPLETED");
   const metricDetails = [
     activeCourses.slice(0, 2).map((course) => course.title).join(" · ") || "No active training",
@@ -306,9 +307,6 @@ export default function Dashboard() {
               >
                 <Download className="h-4 w-4" /> Export ledger
               </button>
-              <Link to="/training/my-waitlist" className="inline-flex items-center gap-2 rounded-lg bg-muted px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted/70">
-                <BellRing className="h-4 w-4" /> My waitlist
-              </Link>
               <Link to="/training/courses" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
                 <GraduationCap className="h-4 w-4" /> Browse training
               </Link>

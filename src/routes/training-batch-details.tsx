@@ -2043,9 +2043,10 @@ function BatchDetailsView({ batch, detailVersion }: { batch: TrainingBatchDetail
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                           entry.status === "WAITLISTED" ? "bg-[#dee9fc] text-[#3f4940]"
                             : entry.status === "NOTIFIED" ? "bg-[#afeec2] text-[#336e4b]"
+                            : entry.status === "AWAITING_BATCH" ? "bg-amber-100 text-amber-800"
                             : "bg-[#eff4ff] text-[#3f4940]"
                         }`}>
-                          {entry.status}
+                          {entry.status === "AWAITING_BATCH" ? "Awaiting batch" : entry.status}
                         </span>
                       </td>
                       <td className="px-5 py-3">

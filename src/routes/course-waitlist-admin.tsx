@@ -24,11 +24,13 @@ import {
 
 const STATUS_LABELS: Record<string, string> = {
   WAITLISTED: "Waitlisted",
+  AWAITING_BATCH: "Awaiting batch",
   CANCELLED: "Cancelled",
 };
 
 const STATUS_STYLES: Record<string, string> = {
   WAITLISTED: "border-amber-200 bg-amber-50 text-amber-800",
+  AWAITING_BATCH: "border-violet-200 bg-violet-50 text-violet-800",
   CANCELLED: "border-border bg-muted text-muted-foreground",
 };
 

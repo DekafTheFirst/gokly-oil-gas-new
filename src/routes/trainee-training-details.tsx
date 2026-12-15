@@ -116,6 +116,7 @@ function statusLabel(status: string | null | undefined) {
     case "IN_PROGRESS": return "In progress";
     case "ENROLLED": return "Enrolled";
     case "PENDING_PAYMENT": return "Pending payment";
+    case "AWAITING_BATCH": return "Awaiting batch";
     case "COMPLETED": return "Completed";
     case "CANCELLED": return "Cancelled";
     default: return "Registered";
@@ -127,6 +128,7 @@ function statusStyles(status: string | null | undefined) {
     case "IN_PROGRESS": return "bg-emerald-100 text-emerald-900";
     case "ENROLLED": return "bg-sky-100 text-sky-900";
     case "PENDING_PAYMENT": return "bg-amber-100 text-amber-900";
+    case "AWAITING_BATCH": return "bg-violet-100 text-violet-900";
     case "COMPLETED": return "bg-primary/10 text-primary";
     case "CANCELLED": return "bg-muted text-muted-foreground";
     default: return "bg-muted text-muted-foreground";

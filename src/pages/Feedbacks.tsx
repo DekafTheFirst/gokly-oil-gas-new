@@ -83,7 +83,7 @@ const Feedbacks = () => {
               Testimonials
             </span>
             <h1 className="font-heading font-extrabold text-4xl sm:text-5xl text-primary-foreground">
-              Client Feedbacks
+              Client Feedback
             </h1>
           </motion.div>
         </div>

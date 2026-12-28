@@ -26,7 +26,7 @@ const Footer = () => {
           <div>
             <h4 className="font-heading font-bold text-base mb-5">Quick Links</h4>
             <nav className="flex flex-col gap-3">
-              {["Home", "About", "Services", "Contact", "Feedbacks"].map((item) => (
+              {["Home", "About", "Services", "Contact", "Feedback"].map((item) => (
                 <Link
                   key={item}
                   to={item === "Home" ? "/" : `/${item.toLowerCase()}`}

@@ -12,7 +12,7 @@ const navItems = [
   { label: "Services", path: "/services" },
   { label: "Contact", path: "/contact" },
   { label: "Verification", path: "/public-verification" },
-  { label: "Feedback", path: "/feedbacks" },
+  { label: "Feedback", path: "/feedback" },
 ];
 
 const Navbar = () => {

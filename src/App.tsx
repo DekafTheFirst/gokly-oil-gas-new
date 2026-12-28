@@ -78,7 +78,7 @@ const AppRoutes = () => {
         <Route path="/about" element={<About />} />
         <Route path="/services" element={<Services />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/feedbacks" element={<Feedbacks />} />
+        <Route path="/feedback" element={<Feedbacks />} />
         <Route path="/auth/login" element={<AuthLogin />} />
         <Route path="/auth/register" element={<TraineeRegister />} />
         <Route path="/auth/verify-email" element={<VerifyEmail />} />

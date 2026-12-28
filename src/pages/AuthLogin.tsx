@@ -154,11 +154,7 @@ const AuthLogin = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-sm">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <span className="text-muted-foreground">Remember me</span>
-                  <input type="checkbox" className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
-                </label>
+              <div className="flex items-center justify-start text-sm">
                 <Link to="/auth/forgot-password" className="text-green-600 hover:text-green-700 font-medium">
                   Forgot password?
                 </Link>
@@ -183,6 +179,14 @@ const AuthLogin = () => {
               </Button>
             </form>
           </CardContent>
+          <CardFooter className="pt-4">
+            <p className="w-full text-center text-sm text-muted-foreground">
+              Don't have an account?{" "}
+              <Link to="/register" className="font-medium text-green-600 hover:text-green-700 hover:underline">
+                Sign up
+              </Link>
+            </p>
+          </CardFooter>
           {/* <CardFooter className="flex flex-col gap-4 pt-4">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">

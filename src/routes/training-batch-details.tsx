@@ -338,6 +338,10 @@ export default function TrainingBatchDetails() {
     })),
     [watchedAllocations, allocationOptions, allocations.fields],
   );
+  const hasOpenEnrollment = useMemo(
+    () => watchedAllocations.some((allocation) => allocation.allocation_type === "OPEN_ENROLLMENT"),
+    [watchedAllocations],
+  );
   const assignedSeats = useMemo(
     () => watchedAllocations.reduce((total, allocation) => total + (Number(allocation.seats_assigned) || 0), 0),
     [watchedAllocations],
@@ -1301,7 +1305,7 @@ export default function TrainingBatchDetails() {
                     >
                       <Plus className="h-[18px] w-[18px]" />Add Corporate Allocation
                     </ActionButton>
-                    <button type="button" onClick={addOpenEnrollment} className="h-10 w-full rounded-lg bg-[#eff4ff] px-3 py-2 text-xs font-semibold text-[#006030] hover:bg-[#dee9fc] sm:w-auto">Add Public Seats</button>
+                    <button type="button" onClick={addOpenEnrollment} disabled={hasOpenEnrollment} title={hasOpenEnrollment ? "Public enrollment seats already added" : undefined} className="h-10 w-full rounded-lg bg-[#eff4ff] px-3 py-2 text-xs font-semibold text-[#006030] hover:bg-[#dee9fc] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Add Public Seats</button>
                   </div>
                 </div>
 

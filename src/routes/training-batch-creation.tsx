@@ -320,6 +320,10 @@ export default function TrainingBatchCreation() {
     })),
     [watchedAllocations, allocationOptions, allocations.fields],
   );
+  const hasOpenEnrollment = useMemo(
+    () => watchedAllocations.some((allocation) => allocation.allocation_type === "OPEN_ENROLLMENT"),
+    [watchedAllocations],
+  );
   const assignedSeats = useMemo(
     () => watchedAllocations.reduce((total, allocation) => total + (Number(allocation.seats_assigned) || 0), 0),
     [watchedAllocations],
@@ -1245,7 +1249,12 @@ export default function TrainingBatchCreation() {
                     >
                       <Plus className="h-[18px] w-[18px]" />Add Corporate Allocation
                     </ActionButton>
-                    <button type="button" onClick={addOpenEnrollment} className="h-10 w-full rounded-lg bg-[#eff4ff] px-3 py-2 text-xs font-semibold text-[#006030] hover:bg-[#dee9fc] sm:w-auto">Add Public Seats</button>
+                    <button type="button" onClick={addOpenEnrollment} disabled={hasOpenEnrollment} title={hasOpenEnrollment ? "Public enrollment seats already added" : undefined} className="h-10 w-full rounded-lg bg-[#eff4ff] px-3 py-2 text-xs font-semibold text-[#006030] hover:bg-[#dee9fc] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Add Public Seats</button>
+                    {waitlistCount > 0 && (
+                      <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800">
+                        <Users className="h-3.5 w-3.5" />{waitlistCount} {waitlistCount === 1 ? "learner" : "learners"} waiting
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1406,7 +1415,16 @@ export default function TrainingBatchCreation() {
                       </div>
                     );
                   })}
-                  {allocationRows.length === 0 && <div className="px-4 py-8 text-center text-sm text-[#3f4940]">Add a contract quota or public enrollment seats.</div>}
+                  {allocationRows.length === 0 && (
+                    <div className="px-4 py-8 text-center text-sm text-[#3f4940]">
+                      Add a contract quota or public enrollment seats.
+                      {waitlistCount > 0 && (
+                        <span className="mt-1 block text-xs font-medium text-amber-700">
+                          {waitlistCount} {waitlistCount === 1 ? "learner is" : "learners are"} enrolled and waiting for a batch on this course — public seats will be filled automatically, oldest first.
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </section>
               </>)}
